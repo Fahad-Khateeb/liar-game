@@ -38,28 +38,29 @@ Liar Game is a mobile platform where users engage in anonymous 1-on-1 debates to
 
 ## 📁 Project Structure
 
+```
 liar-game/
-├── backend/ # Node.js server
-│ ├── src/
-│ │ ├── controllers/ # Request handlers
-│ │ ├── middleware/ # Auth & validation
-│ │ ├── models/ # MongoDB schemas
-│ │ ├── routes/ # API endpoints
-│ │ └── index.ts # Server entry
-│ ├── package.json
-│ └── tsconfig.json
-├── mobile/ # React Native app
-│ ├── app/
-│ │ ├── styles/ # Shared UI styles
-│ │ ├── screens/ # All app screens
-│ │ └── services/ # API & socket client
-│ ├── assets/ # Images & icons
-│ ├── app.json # Expo configuration
-│ ├── package.json
-│ └── tsconfig.json
+├── backend/                     # Node.js server
+│   ├── src/
+│   │   ├── controllers/         # Request handlers
+│   │   ├── middleware/          # Auth & validation
+│   │   ├── models/              # MongoDB schemas
+│   │   ├── routes/              # API endpoints
+│   │   └── index.ts             # Server entry
+│   ├── package.json
+│   └── tsconfig.json
+├── mobile/                      # React Native app
+│   ├── app/
+│   │   ├── styles/              # Shared UI styles
+│   │   ├── screens/             # All app screens
+│   │   └── services/            # API & socket client
+│   ├── assets/                  # Images & icons
+│   ├── app.json                 # Expo configuration
+│   ├── package.json
+│   └── tsconfig.json
 ├── .gitignore
 └── README.md
-
+```
 
 ---
 
@@ -77,94 +78,106 @@ liar-game/
 **1. Clone the repository**
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/liar-game.git
+git clone https://github.com/Fahad-Khateeb/liar-game.git
 cd liar-game
+```
 
 **2. Backend Setup**
 
+```bash
 cd backend
 npm install
 npm run start
+```
 
-The backend will run on http://localhost:3000.
+The backend will run on `http://localhost:3000`.
 
 **3. Mobile Setup**
 
+```bash
 cd mobile
 npm install --legacy-peer-deps
 npx expo start
+```
 
 Scan the QR code with Expo Go on your device (Android/iOS).
 
-🔧 Environment Variables
-Create a .env file in the backend/ directory:
+---
 
+## 🔧 Environment Variables
+
+Create a `.env` file in the `backend/` directory:
+
+```env
 PORT=3000
 MONGODB_URI=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret
+```
 
-For the mobile app, update the BACKEND_URL in mobile/services/api.ts with your computer's IP address.
-
-📸 Screenshots
-(Screenshots will be added once the UI is finalized)
-
-📝 License
-This project is for academic purposes as part of the BEng (Hons) Software Engineering programme at the University of Greater Manchester.
-
-👤 Author
-Fahad Alaa Mahdy al-Khateeb
-Student – BEng (Hons) Software Engineering
-University of Greater Manchester
-
-🙏 Acknowledgements
-NeuroBiber – Fast and Interpretable Stylistic Feature Extraction
-
-Expo – React Native development framework
-
-Socket.io – Real-time bidirectional communication
-
-MongoDB Atlas – Cloud database service
-
-📌 Status
-Aspect	Status
-Development	🟢 Active
-Expo SDK	56.0.0
-Backend	🟢 Running
-Mobile App	🟢 Functional
-🔜 Upcoming Features
-Complete Community Forum with threaded comments
-
-Full NeuroBiber integration for real-time linguistic analysis
-
-User profiles with debate statistics
-
-Enhanced matchmaking with skill-based pairing
-
-Push notifications for debate invites
-
-🤝 Contributing
-This is a student project and is not open for external contributions at this time.
-
-📧 Contact
-For questions or feedback, please reach out via the university email system.
-
-© 2026 Fahad Alaa Mahdy al-Khateeb – University of Greater Manchester
-
+For the mobile app, update the `BACKEND_URL` in `mobile/services/api.ts` with your computer's IP address.
 
 ---
 
-## 📋 Step 3: Copy These Commands (Run in Terminal)
+## 📸 Screenshots
 
-```bash
-# Navigate to project
-cd C:\LG\liar-game
+*(Screenshots will be added once the UI is finalized)*
 
-# Remove old remote
-git remote remove origin
+---
 
-# Add new remote (replace with your new username)
-git remote add origin https://github.com/YOUR_NEW_USERNAME/liar-game.git
+## 📝 License
 
-# Push to new repository
-git branch -M main
-git push -u origin main --force
+This project is for academic purposes as part of the BEng (Hons) Software Engineering programme at the University of Greater Manchester.
+
+---
+
+## 👤 Author
+
+**Fahad Alaa Mahdy al-Khateeb**  
+Student – BEng (Hons) Software Engineering  
+University of Greater Manchester
+
+---
+
+## 🙏 Acknowledgements
+
+- [NeuroBiber](https://arxiv.org/abs/2502.18590) – Fast and Interpretable Stylistic Feature Extraction
+- [Expo](https://expo.dev/) – React Native development framework
+- [Socket.io](https://socket.io/) – Real-time bidirectional communication
+- [MongoDB Atlas](https://www.mongodb.com/atlas) – Cloud database service
+
+---
+
+## 📌 Status
+
+| Aspect | Status |
+|--------|--------|
+| **Development** | 🟢 Active |
+| **Expo SDK** | 56.0.0 |
+| **Backend** | 🟢 Running |
+| **Mobile App** | 🟢 Functional |
+
+---
+
+## 🔜 Upcoming Features
+
+- [ ] Complete Community Forum with threaded comments
+- [ ] Full NeuroBiber integration for real-time linguistic analysis
+- [ ] User profiles with debate statistics
+- [ ] Enhanced matchmaking with skill-based pairing
+- [ ] Push notifications for debate invites
+
+---
+
+## 🤝 Contributing
+
+This is a student project and is not open for external contributions at this time.
+
+---
+
+## 📧 Contact
+
+For questions or feedback, please reach out via the university email system.
+
+---
+
+**© 2026 Fahad Alaa Mahdy al-Khateeb – University of Greater Manchester**
