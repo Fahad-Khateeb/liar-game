@@ -1,13 +1,18 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
+// backend/src/models/ForumPost.ts
 export interface IForumPost extends Document {
   roomId: string;
   title: string;
   content: string;
-  debateLog: {
-    topic: { id: string; title: string };
+  type: 'debate' | 'general' | 'challenge';
+  debateLog?: {
+    topic: { 
+      id: string; 
+      title: string;
+      category: string;
+    };
     participants: { userId: string; username: string }[];
-    messages: { userId: string; username: string; text: string; timestamp: Date }[];
     duration: number;
   };
   author: {
@@ -19,6 +24,8 @@ export interface IForumPost extends Document {
   commentCount: number;
   createdAt: Date;
   updatedAt: Date;
+  editedAt: Date;
+  editedCount: number;
   status: 'active' | 'removed';
 }
 
@@ -26,22 +33,26 @@ const ForumPostSchema = new Schema({
   roomId: { type: String, required: true, unique: true },
   title: { type: String, required: true },
   content: { type: String, default: '' },
+  type: { 
+    type: String, 
+    enum: ['debate', 'general', 'challenge'], 
+    default: 'general' 
+  },
   debateLog: {
-    topic: {
-      id: { type: String, required: true },
-      title: { type: String, required: true }
+    type: {
+      topic: {
+        id: { type: String, required: true },
+        title: { type: String, required: true },
+        category: { type: String, default: 'general' }
+      },
+      participants: [{
+        userId: { type: String, required: true },
+        username: { type: String, required: true }
+      }],
+      duration: { type: Number, default: 0 }
     },
-    participants: [{
-      userId: { type: String, required: true },
-      username: { type: String, required: true }
-    }],
-    messages: [{
-      userId: { type: String, required: true },
-      username: { type: String, required: true },
-      text: { type: String, required: true },
-      timestamp: { type: Date, default: Date.now }
-    }],
-    duration: { type: Number, default: 0 }
+    required: false,  // ✅ Make it optional
+    default: undefined  // ✅ Don't create empty objects
   },
   author: {
     userId: { type: String, required: true },
@@ -52,6 +63,8 @@ const ForumPostSchema = new Schema({
   commentCount: { type: Number, default: 0 },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
+  editedAt: { type: Date, default: null },
+  editedCount: { type: Number, default: 0 },
   status: { 
     type: String, 
     enum: ['active', 'removed'], 
