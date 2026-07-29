@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, TextInput, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { Text } from '../app/components/Text';
 import { register, setAuthToken } from '../services/api';
-import { useAuth } from './context/AuthContext';
-import { Layout, Typography, ButtonStyles, InputStyles, Colors } from './styles';
+import { useAuth } from '../app/context/AuthContext';
+import { Colors, AuthStyles } from './styles';
 
 export default function RegisterScreen({ navigation }: any) {
   const [username, setUsername] = useState('');
@@ -37,44 +38,54 @@ export default function RegisterScreen({ navigation }: any) {
   };
 
   return (
-    <View style={Layout.container}>
-      <Text style={Typography.title}>Liar Game</Text>
-      <Text style={Typography.subtitle}>Create Account</Text>
+    <View style={AuthStyles.container}>
+      <Text style={AuthStyles.title}>Liar Game</Text>
+      <Text style={AuthStyles.subtitle}>Create Account</Text>
       
-      <TextInput
-        style={InputStyles.default}
-        placeholder="Username"
-        placeholderTextColor={Colors.textSecondary}
-        value={username}
-        onChangeText={setUsername}
-        autoCapitalize="none"
-      />
-      
-      <TextInput
-        style={InputStyles.default}
-        placeholder="Password"
-        placeholderTextColor={Colors.textSecondary}
-        secureTextEntry
-        value={password}
-        onChangeText={setPassword}
-      />
-      
-      <TextInput
-        style={InputStyles.default}
-        placeholder="Confirm Password"
-        placeholderTextColor={Colors.textSecondary}
-        secureTextEntry
-        value={confirmPassword}
-        onChangeText={setConfirmPassword}
-      />
-      
-      <TouchableOpacity style={ButtonStyles.primary} onPress={handleRegister} disabled={loading}>
-        {loading ? <ActivityIndicator color={Colors.text} /> : <Text style={Typography.buttonText}>Register</Text>}
-      </TouchableOpacity>
-      
-      <TouchableOpacity onPress={() => navigation.navigate('Login')}>
-        <Text style={Typography.linkText}>Already have an account? Login</Text>
-      </TouchableOpacity>
+      <View style={AuthStyles.form}>
+        <TextInput
+          style={AuthStyles.input}
+          placeholder="Username"
+          placeholderTextColor={Colors.textSecondary}
+          value={username}
+          onChangeText={setUsername}
+          autoCapitalize="none"
+        />
+        
+        <TextInput
+          style={AuthStyles.input}
+          placeholder="Password"
+          placeholderTextColor={Colors.textSecondary}
+          secureTextEntry
+          value={password}
+          onChangeText={setPassword}
+        />
+        
+        <TextInput
+          style={AuthStyles.input}
+          placeholder="Confirm Password"
+          placeholderTextColor={Colors.textSecondary}
+          secureTextEntry
+          value={confirmPassword}
+          onChangeText={setConfirmPassword}
+        />
+        
+        <TouchableOpacity 
+          style={[AuthStyles.btn, loading && { opacity: 0.6 }]}
+          onPress={handleRegister} 
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color={Colors.text} />
+          ) : (
+            <Text style={AuthStyles.btnText}>Register</Text>
+          )}
+        </TouchableOpacity>
+        
+        <TouchableOpacity style={AuthStyles.linkWrap} onPress={() => navigation.navigate('Login')}>
+          <Text style={AuthStyles.link}>Already have an account? Login</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
