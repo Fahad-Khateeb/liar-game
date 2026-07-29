@@ -1,11 +1,22 @@
+// forum.tsx
 import React, { useEffect, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, FlatList, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { Text } from '../app/components/Text';
+import ClickableUsername from '../app/components/ClickableUsername';
 import { apiRequest } from '../services/api';
-import { Layout, Typography, Colors } from './styles';
+import { Colors, ForumStyles } from './styles';
+import { getCategoryColor, getCategoryColorWithOpacity } from './utils/categoryColors';
 import RibbonButton from './components/RibbonButton';
 import Sidebar from './components/Sidebar';
 
-interface ForumPost {
+interface Message {
+  userId: string;
+  username: string;
+  text: string;
+  timestamp: Date;
+}
+
+interface post {
   roomId: string;
   title: string;
   content: string;
@@ -17,10 +28,17 @@ interface ForumPost {
   downvotes: number;
   commentCount: number;
   createdAt: string;
+  userVote?: 'up' | 'down' | null;
+  debateLog?: {
+    topic: { id: string; title: string; category: string };
+    participants: { userId: string; username: string }[];
+    messages: Message[];
+    duration: number;
+  };
 }
 
 export default function ForumScreen({ navigation }: any) {
-  const [posts, setPosts] = useState<ForumPost[]>([]);
+  const [posts, setPosts] = useState<post[]>([]);
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<'new' | 'top' | 'controversial'>('new');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -40,9 +58,43 @@ export default function ForumScreen({ navigation }: any) {
     }
   };
 
-  const formatDate = (dateString: string) => {
+  const timeAgo = (dateString: string): string => {
+    const now = new Date();
     const date = new Date(dateString);
-    return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+    
+    const intervals = {
+      year: 31536000,
+      month: 2592000,
+      week: 604800,
+      day: 86400,
+      hour: 3600,
+      minute: 60,
+    };
+    
+    if (seconds < 60) return 'just now';
+    if (seconds < intervals.hour) {
+      const mins = Math.floor(seconds / intervals.minute);
+      return `${mins}m ago`;
+    }
+    if (seconds < intervals.day) {
+      const hours = Math.floor(seconds / intervals.hour);
+      return `${hours}h ago`;
+    }
+    if (seconds < intervals.week) {
+      const days = Math.floor(seconds / intervals.day);
+      return `${days}d ago`;
+    }
+    if (seconds < intervals.month) {
+      const weeks = Math.floor(seconds / intervals.week);
+      return `${weeks}w ago`;
+    }
+    if (seconds < intervals.year) {
+      const months = Math.floor(seconds / intervals.month);
+      return `${months}mo ago`;
+    }
+    const years = Math.floor(seconds / intervals.year);
+    return `${years}y ago`;
   };
 
   const handleVote = async (postId: string, vote: 'up' | 'down') => {
@@ -50,7 +102,12 @@ export default function ForumScreen({ navigation }: any) {
       const data = await apiRequest(`/api/forum/posts/${postId}/vote`, 'POST', { vote });
       setPosts(prev => prev.map(p => 
         p.roomId === postId 
-          ? { ...p, upvotes: data.upvotes, downvotes: data.downvotes }
+          ? { 
+              ...p, 
+              upvotes: data.upvotes, 
+              downvotes: data.downvotes,
+              userVote: data.userVote
+            }
           : p
       ));
     } catch (error) {
@@ -58,83 +115,138 @@ export default function ForumScreen({ navigation }: any) {
     }
   };
 
-  const renderPost = ({ item }: { item: ForumPost }) => (
+  const renderPost = ({ item }: { item: post }) => (
     <TouchableOpacity 
-      style={Layout.forumPostCard}
-      onPress={() => navigation.navigate('ForumDetail', { postId: item.roomId })}
+      style={ForumStyles.card}
+      onPress={() => navigation.navigate('ForumPost', { postId: item.roomId })}
     >
-      <View style={Layout.forumPostHeader}>
-        <Text style={Typography.forumPostTitle}>{item.title}</Text>
-        <Text style={Typography.forumPostAuthor}>u/{item.author.username}</Text>
-      </View>
-      
-      {item.content ? (
-        <Text style={Typography.forumPostContent} numberOfLines={2}>{item.content}</Text>
-      ) : null}
-      
-      <View style={Layout.forumPostFooter}>
-        <View style={Layout.forumVoteContainer}>
+      <View style={ForumStyles.row}>
+        {/* Vote Column */}
+        <View style={ForumStyles.voteCol}>
           <TouchableOpacity onPress={() => handleVote(item.roomId, 'up')}>
-            <Text style={Layout.forumVoteButton}>👍</Text>
+            <Text style={[
+              ForumStyles.voteArrow,
+              item.userVote === 'up' && { color: Colors.primary }
+            ]}>▲</Text>
           </TouchableOpacity>
-          <Text style={Typography.forumVoteCount}>{item.upvotes - item.downvotes}</Text>
+          <Text style={ForumStyles.voteScore}>{item.upvotes - item.downvotes}</Text>
           <TouchableOpacity onPress={() => handleVote(item.roomId, 'down')}>
-            <Text style={Layout.forumVoteButton}>👎</Text>
+            <Text style={[
+              ForumStyles.voteArrow,
+              item.userVote === 'down' && { color: Colors.error }
+            ]}>▼</Text>
           </TouchableOpacity>
         </View>
-        <Text style={Typography.forumCommentCount}>💬 {item.commentCount}</Text>
-        <Text style={Typography.forumPostDate}>{formatDate(item.createdAt)}</Text>
+
+        {/* Content */}
+        <View style={ForumStyles.contentCol}>
+          {/* Title + Participants */}
+          <View style={ForumStyles.titleRow}>
+            <Text style={ForumStyles.postTitle}>{item.title}</Text>
+            <View style={ForumStyles.participants}>
+              {item.debateLog?.participants?.map((p, index) => (
+                <TouchableOpacity 
+                  key={p.userId}
+                  onPress={() => navigation.navigate('Profile', { userId: p.userId })}
+                >
+                  <Text style={[
+                    ForumStyles.participant,
+                    index > 0 && { color: Colors.textSecondary }
+                  ]}>
+                    {index === 0 ? p.username : ` | ${p.username}`}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+          
+          {/* Topic Tag */}
+          {item.debateLog?.topic && (
+          <View style={[
+            ForumStyles.topicTag,
+            { backgroundColor: getCategoryColorWithOpacity(item.debateLog.topic.category) }
+          ]}>
+            <Text style={[
+              ForumStyles.topicTagText,
+              { color: getCategoryColor(item.debateLog.topic.category) }
+            ]}>
+              {item.debateLog.topic.title}
+            </Text>
+          </View>
+        )}
+          
+          {/* Brief Content (1 line) */}
+          {item.content ? (
+            <Text style={ForumStyles.postContent} numberOfLines={1}>
+              {item.content}
+            </Text>
+          ) : null}
+          
+          {/* Footer: Comments + Uploader */}
+          <View style={ForumStyles.cardFoot}>
+            <Text style={ForumStyles.commentCount}>{item.commentCount || 0} comments</Text>
+            <Text style={ForumStyles.postDate}>
+              {timeAgo(item.createdAt)} by {' '}<ClickableUsername userId={item.author.userId} username={item.author.username} navigation={navigation} />
+            </Text>
+          </View>
+        </View>
       </View>
     </TouchableOpacity>
   );
 
   if (loading) {
     return (
-      <View style={Layout.center}>
+      <View style={ForumStyles.loading}>
         <ActivityIndicator size="large" color={Colors.primary} />
-        <Text style={Typography.loadingText}>Loading forum...</Text>
+        <Text style={ForumStyles.loadingText}>Loading forum...</Text>
       </View>
     );
   }
 
   return (
-    <View style={Layout.container}>
+    <View style={ForumStyles.container}>
       <RibbonButton onPress={() => setSidebarOpen(true)} />
-      <View style={Layout.forumHeaderRow}>
-        <Text style={Typography.forumTitle}>Community Forum</Text>
-        <TouchableOpacity 
-          style={Layout.forumCreateButton}
-          onPress={() => navigation.navigate('CreateForumPost')}
-        >
-          <Text style={Typography.forumCreateButtonText}>+ New Post</Text>
-        </TouchableOpacity>
+      
+      {/* Header - Centered title */}
+      <View style={ForumStyles.head}>
+        <Text style={ForumStyles.title}>Community Forum</Text>
       </View>
       
-      <View style={Layout.forumSortContainer}>
-        {(['new', 'top', 'controversial'] as const).map((sort) => (
-          <TouchableOpacity
-            key={sort}
-            style={[
-              Layout.forumSortButton,
-              sortBy === sort && Layout.forumSortButtonActive
-            ]}
-            onPress={() => setSortBy(sort)}
-          >
-            <Text style={[
-              Typography.forumSortText,
-              sortBy === sort && Typography.forumSortTextActive
-            ]}>
-              {sort.charAt(0).toUpperCase() + sort.slice(1)}
-            </Text>
-          </TouchableOpacity>
-        ))}
+      {/* Sort Row with New Post Button */}
+      <View style={ForumStyles.sortRow}>
+        <View style={ForumStyles.sort}>
+          {(['new', 'top', 'controversial'] as const).map((sort) => (
+            <TouchableOpacity
+              key={sort}
+              style={[
+                ForumStyles.sortBtn,
+                sortBy === sort && ForumStyles.sortBtnActive
+              ]}
+              onPress={() => setSortBy(sort)}
+            >
+              <Text style={[
+                ForumStyles.sortText,
+                sortBy === sort && ForumStyles.sortTextActive
+              ]}>
+                {sort.charAt(0).toUpperCase() + sort.slice(1)}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        
+        <TouchableOpacity 
+          style={ForumStyles.newBtn}
+          onPress={() => navigation.navigate('CreateForumPost', { postType: 'general' })}
+        >
+          <Text style={ForumStyles.newBtnText}>+</Text>
+        </TouchableOpacity>
       </View>
       
       <FlatList
         data={posts}
         renderItem={renderPost}
         keyExtractor={(item) => item.roomId}
-        contentContainerStyle={Layout.forumListContent}
+        contentContainerStyle={ForumStyles.list}
         showsVerticalScrollIndicator={false}
       />
 
