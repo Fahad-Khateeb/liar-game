@@ -1,7 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, FlatList, Alert } from 'react-native';
-import { getSocket, getMe } from '../services/api';
-import { Layout, Typography, ButtonStyles, InputStyles, Colors } from './styles';
+// debate.tsx
+import React, { useEffect, useState, useRef } from 'react';
+import { View, TextInput, TouchableOpacity, FlatList, ActivityIndicator, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Text } from '../app/components/Text';
+import { getSocket, getMe, apiRequest } from '../services/api';
+import { useDebate } from './context/DebateContext';
+import { Colors, DebateStyles } from './styles';
+import { saveDebateLog, getDebateLog, getAllDebateLogs } from '../services/localStorage';
 
 interface Message {
   id: string;
@@ -17,19 +22,104 @@ interface TimerState {
 }
 
 export default function DebateScreen({ route, navigation }: any) {
-  const { roomId, topic, opponent } = route.params;
-  const [messages, setMessages] = useState<Message[]>([]);
+  const { roomId, topic, opponent, isHistory, messages: historyMessages } = route.params;
   const [inputText, setInputText] = useState('');
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [timer, setTimer] = useState<TimerState>({ timeLeft: 300, isRunning: false });
   const [opponentTyping, setOpponentTyping] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const socket = getSocket();
+  const { 
+    setIsInDebate, 
+    setDebateDetails, 
+    debateMessages, 
+    setDebateMessages, 
+    addDebateMessage,
+    clearDebateMessages 
+  } = useDebate();
+  
+  // ✅ Use context messages for live debates, or passed messages for history
+  const messages = isHistory ? (historyMessages || []) : debateMessages;
+
+  useEffect(() => {
+    if (!isHistory) {
+      setIsInDebate(true);
+      setDebateDetails(roomId, topic, opponent);
+      console.log('🔴 Debate started - isInDebate: true');
+      console.log('📝 Debate details:', { roomId, topic, opponent });
+    } else if (isHistory && historyMessages) {
+      setDebateMessages(historyMessages);
+      console.log('📚 History view - loaded messages:', historyMessages.length);
+    }
+    
+    // ✅ Cleanup: clear messages when leaving live debate
+    return () => {
+      if (!isHistory) {
+        clearDebateMessages();
+      }
+    };
+  }, [isHistory]);
+
+  const saveDebateLogLocally = async () => {
+    try {
+      const debateLog = {
+        roomId: roomId,
+        topic: topic,
+        participants: [
+          { userId: currentUser?._id, username: currentUser?.username },
+          { userId: 'unknown', username: opponent || 'Opponent' }
+        ],
+        messages: messages,
+        duration: 300 - timer.timeLeft,
+        startedAt: new Date(Date.now() - (300 - timer.timeLeft) * 1000),
+        endedAt: new Date()
+      };
+      
+      console.log('💾 Saving debate log with roomId:', roomId);
+      console.log('📝 Messages count:', messages.length);
+      
+      await saveDebateLog(roomId, debateLog);
+      
+      // ✅ Verify it was saved
+      const saved = await getDebateLog(roomId);
+      console.log('✅ Verification - Log saved:', saved ? 'YES' : 'NO');
+    } catch (error) {
+      console.error('❌ Failed to save debate log:', error);
+    }
+  };
+
+  const directExportRequest = async (roomId: string) => {
+    try {
+      console.log('📤 Direct export request for room:', roomId);
+      const response = await apiRequest(`/api/history/${roomId}/export-request`, 'POST');
+      console.log('✅ Export request response:', response);
+      Alert.alert(
+        '✅ Export Requested',
+        'Your export request has been sent. The other participant will be notified.',
+        [{ text: 'OK', onPress: () => navigation.navigate('Home') }]
+      );
+    } catch (error: any) {
+      console.error('❌ Direct export request failed:', error);
+      let message = error.message || 'Failed to request export.';
+      if (error.message?.includes('pending')) {
+        message = 'An export request is already pending.';
+      } else if (error.message?.includes('already exported')) {
+        message = 'This debate has already been exported.';
+      }
+      Alert.alert('❌ Export Request Failed', message, [
+        { text: 'OK', onPress: () => navigation.navigate('Home') }
+      ]);
+    }
+  };
 
   useEffect(() => {
     loadUserAndSetup();
+
     return () => {
       if (socket) {
+        if (currentUser) {
+          socket.emit('debateInactive', { roomId, userId: currentUser._id });
+        }
         socket.off('newMessage');
         socket.off('timerUpdate');
         socket.off('timerEnd');
@@ -45,6 +135,13 @@ export default function DebateScreen({ route, navigation }: any) {
       setCurrentUser(user);
       console.log('✅ Current user loaded:', user.username);
 
+      // ✅ If this is a history view, don't set up socket listeners
+      if (isHistory) {
+        console.log('📚 History view - skipping socket setup');
+        setTimer({ timeLeft: 300, isRunning: false });
+        return;
+      }
+
       if (!socket) {
         Alert.alert('Error', 'Lost connection to server');
         navigation.goBack();
@@ -56,16 +153,13 @@ export default function DebateScreen({ route, navigation }: any) {
         socket.connect();
       }
 
+      socket.emit('debateActive', { roomId, userId: user._id });
       console.log('📡 Joining debate room:', roomId);
-      socket.emit('joinDebate', { 
-        roomId, 
-        userId: user._id, 
-        username: user.username
-      });
+      socket.emit('joinDebate', { roomId, userId: user._id, username: user.username });
 
       socket.on('newMessage', (message: Message) => {
         console.log('📩 Received message:', message);
-        setMessages(prev => [...prev, message]);
+        addDebateMessage(message);
       });
 
       socket.on('timerUpdate', ({ timeLeft }: { timeLeft: number }) => {
@@ -75,10 +169,24 @@ export default function DebateScreen({ route, navigation }: any) {
         setTimer({ timeLeft, isRunning: timeLeft > 0 });
       });
 
-      socket.on('timerEnd', ({ roomId }: { roomId: string }) => {
+      socket.on('timerEnd', async ({ roomId }: { roomId: string }) => {
         console.log('⏱️ Timer ended for room:', roomId);
         setTimer({ timeLeft: 0, isRunning: false });
-        Alert.alert('Time\'s Up!', 'The debate has ended.');
+        
+        // ✅ Save debate log locally
+        await saveDebateLogLocally();
+        
+        Alert.alert(
+          '⏰ Time\'s Up!',
+          'The debate has ended. Would you like to export it?',
+          [
+            { text: '🏠 Home', style: 'cancel', onPress: () => {
+              setIsInDebate(false);
+              navigation.navigate('Home');
+            }},
+            { text: '📤 Request Export', onPress: () => directExportRequest(roomId) }
+          ]
+        );
       });
 
       socket.on('userTyping', ({ userId, isTyping }: { userId: string; isTyping: boolean }) => {
@@ -87,15 +195,34 @@ export default function DebateScreen({ route, navigation }: any) {
         }
       });
 
-      socket.on('debateEnded', ({ roomId }: { roomId: string }) => {
+      socket.on('debateEnded', async ({ roomId }: { roomId: string }) => {
         console.log(`🏁 Debate ended for room ${roomId}`);
-        Alert.alert('Debate Ended', 'The debate has been ended.');
-        navigation.navigate('Home');
-      });
+        
+        // ✅ Save debate log locally
+        await saveDebateLogLocally();
 
-      // Set initial timer state (will be updated by backend)
+        // ✅ Debug: Check storage
+        const allLogs = await getAllDebateLogs();
+        console.log('📝 Debates in storage:', allLogs.length);
+        
+        const savedLog = await getDebateLog(roomId);
+        console.log('📝 Saved log messages:', savedLog?.messages?.length || 0);
+
+        setIsInDebate(false);
+        
+        Alert.alert(
+          '🏁 Debate Ended',
+          'The debate has been ended by the other user.',
+          [
+            { text: '🏠 Home', style: 'cancel', onPress: () => {
+              setIsInDebate(false);
+              navigation.navigate('Home')
+            }},
+            { text: '📤 Request Export', onPress: () => directExportRequest(roomId) }
+          ]
+        );
+      });
       setTimer({ timeLeft: 300, isRunning: true });
-      
     } catch (error) {
       console.log('❌ Failed to get user:', error);
       Alert.alert('Error', 'Failed to load user data');
@@ -118,9 +245,8 @@ export default function DebateScreen({ route, navigation }: any) {
     };
 
     socket.emit('sendMessage', { roomId, message });
-    setMessages(prev => [...prev, message]);
+    addDebateMessage(message);
     setInputText('');
-    // Stop typing indicator
     setIsTyping(false);
     socket.emit('typing', { roomId, isTyping: false });
   };
@@ -152,22 +278,24 @@ export default function DebateScreen({ route, navigation }: any) {
     const isOwnMessage = item.userId === currentUser?._id;
     return (
       <View style={[
-        Layout.messageWrapper,
-        isOwnMessage ? Layout.ownMessageWrapper : Layout.opponentMessageWrapper
+        DebateStyles.msgWrapper,
+        isOwnMessage ? DebateStyles.msgOwn : DebateStyles.msgOpp
       ]}>
         <View style={[
-          Layout.messageBubble,
-          isOwnMessage ? Layout.ownMessageBubble : Layout.opponentMessageBubble
+          DebateStyles.msgBubble,
+          isOwnMessage ? DebateStyles.msgBubbleOwn : DebateStyles.msgBubbleOpp
         ]}>
-          <View style={Layout.messageMeta}>
-            <Text style={Typography.messageUsername}>
+          <View style={DebateStyles.msgMeta}>
+            <Text style={DebateStyles.msgUsername}>
               {isOwnMessage ? 'You' : item.username}
             </Text>
-            <Text style={Typography.messageTime}>
+            <Text style={DebateStyles.msgTime}>
               {new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </Text>
           </View>
-          <Text style={Typography.messageText}>{item.text}</Text>
+          <Text style={DebateStyles.msgText}>
+            {item.text}
+          </Text>
         </View>
       </View>
     );
@@ -182,59 +310,84 @@ export default function DebateScreen({ route, navigation }: any) {
         { 
           text: 'End Debate', 
           style: 'destructive',
-          onPress: () => {
-            // Just emit leaveDebate – the backend will handle cleanup
+          onPress: async () => {
+            await saveDebateLogLocally();
+            setIsInDebate(false);
             if (socket) {
               socket.emit('leaveDebate', { roomId });
             }
+            navigation.navigate('Home');
           }
         }
       ]
     );
   };
 
+  if (!currentUser) {
+    return (
+      <View style={DebateStyles.loading}>
+        <ActivityIndicator size="large" color={Colors.primary} />
+        <Text style={DebateStyles.loadingText}>Connecting...</Text>
+      </View>
+    );
+  }
+
   return (
-    <View style={Layout.container}>
-      <View style={Layout.header}>
-        <Text style={Typography.title}>Debate</Text>
-        <Text style={Typography.topicText}>Topic: {topic.title}</Text>
-        <Text style={Typography.opponentText}>Opponent: {opponent}</Text>
+    <SafeAreaView style={{ flex: 1, backgroundColor: Colors.background }}> 
+    <View style={DebateStyles.container}>
+      <View style={DebateStyles.header}>
+        <Text style={DebateStyles.title}>{isHistory ? '📜 Debate Log' : 'Debate'}</Text>
+        <Text style={DebateStyles.topicText}>Topic: {topic.title}</Text>
+        <Text style={DebateStyles.opponentText}>Opponent: {opponent}</Text>
         
-        <View style={Layout.timerContainer}>
-          <Text style={[Typography.timerText, { color: getTimerColor(timer.timeLeft) }]}>
-            ⏱️ {formatTime(timer.timeLeft)}
-          </Text>
-          <Text style={timer.isRunning ? Typography.timerStatusActive : Typography.timerStatusEnded}>
-            {timer.isRunning ? '⏳ Active' : '⏹️ Ended'}
-          </Text>
-        </View>
-        <TouchableOpacity 
-          style={ButtonStyles.endButton} 
-          onPress={handleEndDebate}
-        >
-          <Text style={ButtonStyles.endButtonText}>⏹ End Debate</Text>
-        </TouchableOpacity>
+        {/* Only show timer for live debates */}
+        {!isHistory && (
+          <View style={DebateStyles.timerBox}>
+            <Text style={[DebateStyles.timerText, { color: getTimerColor(timer.timeLeft) }]}>
+              ⏱️ {formatTime(timer.timeLeft)}
+            </Text>
+            <Text style={timer.isRunning ? DebateStyles.timerStatusActive : DebateStyles.timerStatusEnded}>
+              {timer.isRunning ? '⏳ Active' : '⏹️ Ended'}
+            </Text>
+          </View>
+        )}
+        
+        {!isHistory && (
+          <TouchableOpacity 
+            style={DebateStyles.endBtn} 
+            onPress={handleEndDebate}
+          >
+            <Text style={DebateStyles.endBtnText}>⏹ End Debate</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <FlatList
         data={messages}
         renderItem={renderMessage}
         keyExtractor={(item) => item.id}
-        style={Layout.chatArea}
-        contentContainerStyle={Layout.chatContent}
+        style={DebateStyles.chatArea}
+        contentContainerStyle={DebateStyles.chatContent}
         showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          isHistory ? (
+            <Text style={{ color: Colors.textSecondary, fontSize: 16, textAlign: 'center' }}>
+              No messages in this debate.
+            </Text>
+          ) : null
+        }
       />
 
-      {/* Typing Indicator */}
-      {opponentTyping && (
-        <View style={Layout.typingIndicatorContainer}>
-          <Text style={Typography.typingIndicator}>Opponent is typing...</Text>
+      {!isHistory && opponentTyping && (
+        <View style={DebateStyles.typingBox}>
+          <Text style={DebateStyles.typingIndicator}>Opponent is typing...</Text>
         </View>
       )}
 
-      <View style={Layout.inputContainer}>
+      {!isHistory && (
+      <View style={DebateStyles.inputRow}>
         <TextInput
-          style={InputStyles.debateInput}
+          style={DebateStyles.input}
           placeholder="Type your argument..."
           placeholderTextColor={Colors.textSecondary}
           value={inputText}
@@ -243,15 +396,17 @@ export default function DebateScreen({ route, navigation }: any) {
         />
         <TouchableOpacity 
           style={[
-            ButtonStyles.sendButton,
-            (!timer.isRunning || !inputText.trim()) && ButtonStyles.sendButtonDisabled
+            DebateStyles.sendBtn,
+            (!timer.isRunning || !inputText.trim()) && DebateStyles.sendBtnDisabled
           ]} 
           onPress={sendMessage}
           disabled={!timer.isRunning || !inputText.trim()}
         >
-          <Text style={Typography.sendButtonText}>Send</Text>
+          <Text style={DebateStyles.sendBtnText}>Send</Text>
         </TouchableOpacity>
       </View>
+      )}
     </View>
+    </SafeAreaView>
   );
 }
