@@ -10,6 +10,9 @@ export interface IForumComment extends Document {
   parentCommentId: string | null;
   createdAt: Date;
   updatedAt: Date;
+  editedAt: Date | null;
+  editedCount: number;
+  isDeleted: boolean;
   status: 'active' | 'removed' | 'reported';
 }
 
@@ -23,6 +26,9 @@ const ForumCommentSchema = new Schema({
   parentCommentId: { type: String, default: null },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
+  editedAt: { type: Date, default: null },
+  editedCount: { type: Number, default: 0 },
+  isDeleted: { type: Boolean, default: false },
   status: { 
     type: String, 
     enum: ['active', 'removed', 'reported'], 
