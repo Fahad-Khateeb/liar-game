@@ -1,7 +1,8 @@
+// backend/src/middleware/auth.ts
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { config } from '../config';
 
-// Extend Express Request type to include userId
 declare global {
   namespace Express {
     interface Request {
@@ -18,10 +19,11 @@ export const authenticate = (req: Request, res: Response, next: NextFunction) =>
   }
   
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret') as { userId: string };
+    const decoded = jwt.verify(token, config.jwtSecret) as { userId: string };
     req.userId = decoded.userId;
     next();
   } catch (error) {
+    console.error('Auth middleware error:', error);
     res.status(401).json({ error: 'Invalid token.' });
   }
 };
