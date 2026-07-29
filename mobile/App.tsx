@@ -1,7 +1,11 @@
-import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+// App.tsx
+import React, { useEffect, useState } from 'react';
+import { NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthProvider, useAuth } from './app/context/AuthContext';
+import NotificationManager from './app/components/NotificationManager';
+import { DebateProvider, useDebate } from './app/context/DebateContext';
+import OngoingDebateRibbon from './app/components/OngoingDebateRibbon';
 
 // Screens
 import LoginScreen from './app/login';
@@ -13,33 +17,43 @@ import DebateScreen from './app/debate';
 import HistoryScreen from './app/history';
 import HistoryDetailScreen from './app/historyDetail';
 import ForumScreen from './app/forum';
+import ForumPostScreen from './app/forumPost';
 import CreateForumPostScreen from './app/createForumPost';
 import ProfileScreen from './app/profile';
 
 const Stack = createNativeStackNavigator();
 
-function RootNavigator() {
+function RootNavigator({ navigationRef }: any) {
   const { isAuthenticated, loading } = useAuth();
+  const { isInDebate } = useDebate();
+  const [currentRoute, setCurrentRoute] = useState<string | null>(null);
+
+  useEffect(() => {
+    const unsubscribe = navigationRef?.addListener?.('state', () => {
+      const route = navigationRef?.getCurrentRoute?.();
+      setCurrentRoute(route?.name || null);
+    });
+    return unsubscribe;
+  }, [navigationRef]);
 
   if (loading) {
-    return null; // Or a loading spinner
+    return null;
   }
 
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {!isAuthenticated ? (
-          // Auth screens (always shown first)
           <>
             <Stack.Screen name="Login" component={LoginScreen} />
             <Stack.Screen name="Register" component={RegisterScreen} />
           </>
         ) : (
-          // App screens (only when authenticated)
           <>
             <Stack.Screen name="Home" component={HomeScreen} />
             <Stack.Screen name="History" component={HistoryScreen} />
             <Stack.Screen name="Forum" component={ForumScreen} />
+            <Stack.Screen name="ForumPost" component={ForumPostScreen} />
             <Stack.Screen name="Profile" component={ProfileScreen} />
             <Stack.Screen name="Topics" component={TopicsScreen} />
             <Stack.Screen name="Matchmaking" component={MatchmakingScreen} />
@@ -49,14 +63,21 @@ function RootNavigator() {
           </>
         )}
       </Stack.Navigator>
+      {isAuthenticated && <NotificationManager navigation={navigationRef} />}
+      {isAuthenticated && isInDebate && currentRoute !== 'Debate' && (
+        <OngoingDebateRibbon />
+      )}
     </NavigationContainer>
   );
 }
 
 export default function App() {
+  const navigationRef = useNavigationContainerRef();
   return (
     <AuthProvider>
-      <RootNavigator />
+      <DebateProvider>
+        <RootNavigator navigationRef={navigationRef} />
+      </DebateProvider>
     </AuthProvider>
   );
 }
