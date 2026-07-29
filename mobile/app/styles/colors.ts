@@ -8,6 +8,7 @@ export const Colors = {
   error: '#ff4444',
   success: '#00c851',
   border: '#2a2a4e',
+  voteDefault: '#888888',
 
   // Category colors for topics
   categorySocial: '#e94560',
@@ -21,8 +22,8 @@ export const Colors = {
   timerDanger: '#ff4444',   // Red  
   
   // Message bubble colors
-  ownMessage: '#e94560',      // Your messages (primary color)
-  opponentMessage: '#16213e', // Opponent messages (surface color)
+  ownMessage: '#e94560',
+  opponentMessage: '#16213e',
   messageText: '#ffffff',
   messageTime: '#888888',
 
