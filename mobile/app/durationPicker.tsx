@@ -1,39 +1,43 @@
+// durationPicker.tsx
 import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
-import { Layout, Typography } from './styles';
+import { View, TouchableOpacity } from 'react-native';
+import { Text } from '../app/components/Text';
+import { HomeStyles } from './styles';
 
 interface DurationPickerProps {
   selectedDuration: number;
-  onSelectDuration: (duration: number) => void;
+  onSelect: (duration: number) => void;
 }
 
 const DURATION_OPTIONS = [
-  { label: '3 min', value: 180 },
-  { label: '5 min', value: 300 },
-  { label: '10 min', value: 600 },
-  { label: '15 min', value: 900 },
-  { label: '30 min', value: 1800 },
+  { label: '10m', value: 600 },
+  { label: '15m', value: 900 },
+  { label: '30m', value: 1800 },
+  { label: '1hr', value: 3600 },
+  { label: '2hr', value: 7200 },
 ];
 
-export default function DurationPicker({ selectedDuration, onSelectDuration }: DurationPickerProps) {
+export default function DurationPicker({ selectedDuration, onSelect }: DurationPickerProps) {
   return (
-    <View style={Layout.durationContainer}>
-      <Text style={Typography.durationLabel}>Select Duration:</Text>
-      <View style={Layout.durationOptions}>
-        {DURATION_OPTIONS.map((option) => (
+    <View style={HomeStyles.durationContainer}>
+      <Text style={HomeStyles.durationLabel}>⏱️ Duration</Text>
+      <View style={HomeStyles.durationOptions}>
+        {DURATION_OPTIONS.map((opt) => (
           <TouchableOpacity
-            key={option.value}
+            key={opt.value}
             style={[
-              Layout.durationOption,
-              selectedDuration === option.value && Layout.durationOptionSelected
+              HomeStyles.durationOpt,
+              selectedDuration === opt.value && HomeStyles.durationOptActive,
             ]}
-            onPress={() => onSelectDuration(option.value)}
+            onPress={() => onSelect(opt.value)}
           >
-            <Text style={[
-              Typography.durationOptionText,
-              selectedDuration === option.value && Typography.durationOptionTextSelected
-            ]}>
-              {option.label}
+            <Text
+              style={[
+                HomeStyles.durationOptText,
+                selectedDuration === opt.value && HomeStyles.durationOptTextActive,
+              ]}
+            >
+              {opt.label}
             </Text>
           </TouchableOpacity>
         ))}
