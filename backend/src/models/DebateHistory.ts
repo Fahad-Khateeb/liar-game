@@ -5,6 +5,7 @@ export interface IDebateHistory extends Document {
   topic: {
     id: string;
     title: string;
+    category: string;  // ✅ Add category
   };
   participants: {
     userId: string;
@@ -21,13 +22,27 @@ export interface IDebateHistory extends Document {
   startedAt: Date;
   endedAt: Date;
   status: 'active' | 'completed' | 'abandoned';
+
+  exportRequested: {
+    requestedBy: string;
+    requestedAt: Date | null;
+    status: 'pending' | 'approved' | 'rejected' | 'expired' | 'none';
+  };
+  exportedBy: string | null;
+  exportedAt: Date | null;
+  exportConsent: {
+    userId: string;
+    consented: boolean;
+    respondedAt: Date | null;
+  }[];
 }
 
 const DebateHistorySchema = new Schema({
   roomId: { type: String, required: true, unique: true },
   topic: {
     id: { type: String, required: true },
-    title: { type: String, required: true }
+    title: { type: String, required: true },
+    category: { type: String, default: 'general' }  // ✅ Add category with default
   },
   participants: [{
     userId: { type: String, required: true },
@@ -47,7 +62,23 @@ const DebateHistorySchema = new Schema({
     type: String, 
     enum: ['active', 'completed', 'abandoned'], 
     default: 'active' 
-  }
+  },
+  exportRequested: {
+    requestedBy: { type: String, default: '' },
+    requestedAt: { type: Date, default: null },
+    status: { 
+      type: String, 
+      enum: ['pending', 'approved', 'rejected', 'expired', 'none'], 
+      default: 'none'
+    }
+  },
+  exportedBy: { type: String, default: null },
+  exportedAt: { type: Date, default: null },
+  exportConsent: [{
+    userId: { type: String, required: true },
+    consented: { type: Boolean, default: false },
+    respondedAt: { type: Date, default: null }
+  }]
 });
 
 export default mongoose.model<IDebateHistory>('DebateHistory', DebateHistorySchema);
