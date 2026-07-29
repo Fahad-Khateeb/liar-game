@@ -1,28 +1,64 @@
+// createForumPost.tsx
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, TextInput, TouchableOpacity, Alert, ActivityIndicator, ScrollView } from 'react-native';
+import { Text } from '../app/components/Text';
 import { apiRequest } from '../services/api';
-import { Layout, Typography, ButtonStyles, InputStyles, Colors } from './styles';
-import RibbonButton from './components/RibbonButton';
-import Sidebar from './components/Sidebar';
+import { getDebateLog } from '../services/localStorage';
+import { Colors, CreatePostStyles } from './styles';
+import { getCategoryColor } from './utils/categoryColors';
+import * as Clipboard from 'expo-clipboard';
+
+type PostType = 'debate' | 'general' | 'challenge';
 
 export default function CreateForumPostScreen({ route, navigation }: any) {
-  const { roomId } = route.params || {};
+  const { roomId, participants, topic, postType = 'general' } = route.params || {};
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
+  const [fullLog, setFullLog] = useState('');
+  const [selectedType, setSelectedType] = useState<PostType>(postType);
   const [loading, setLoading] = useState(false);
   const [checking, setChecking] = useState(true);
   const [canShare, setCanShare] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const isDebatePost = selectedType === 'debate';
 
   useEffect(() => {
-    if (roomId) {
+    if (roomId && isDebatePost) {
       checkIfShareable();
+      loadLog();
     } else {
       setChecking(false);
-      Alert.alert('Error', 'No debate selected to share');
-      navigation.goBack();
+      setCanShare(true);
     }
-  }, []);
+  }, [roomId, isDebatePost]);
+
+  const getTypeLabel = (type: PostType): string => {
+    switch (type) {
+      case 'debate': return '🎯 Debate Log';
+      case 'general': return '💬 General Discussion';
+      case 'challenge': return '🏆 Challenge';
+      default: return 'General';
+    }
+  };
+
+  const getTypeDescription = (type: PostType): string => {
+    switch (type) {
+      case 'debate': return 'Share a debate log with the community';
+      case 'general': return 'Start a general discussion topic';
+      case 'challenge': return 'Challenge mode debate (coming soon)';
+      default: return '';
+    }
+  };
+
+  const loadLog = async () => {
+    const log = await getDebateLog(roomId);
+    if (log) {
+      const logText = log.messages.map((m: any) => 
+        `[${new Date(m.timestamp).toLocaleTimeString()}] ${m.username}: ${m.text}`
+      ).join('\n');
+      setFullLog(logText);
+    }
+  };
 
   const checkIfShareable = async () => {
     try {
@@ -42,32 +78,57 @@ export default function CreateForumPostScreen({ route, navigation }: any) {
   };
 
   const handleSubmit = async () => {
-    if (!title.trim()) {
-      Alert.alert('Error', 'Please enter a title');
-      return;
+  if (!title.trim()) {
+    Alert.alert('Error', 'Please enter a title');
+    return;
+  }
+
+  setLoading(true);
+  try {
+    const payload: any = {
+      title: title.trim(),
+      content: content.trim(),
+      type: selectedType,
+    };
+
+    // ✅ Only include debateLog for debate posts
+    if (selectedType === 'debate' && roomId) {
+      const log = await getDebateLog(roomId);
+      if (!log) {
+        Alert.alert('Error', 'Debate log not found locally');
+        setLoading(false);
+        return;
+      }
+      payload.roomId = roomId;
+      payload.debateLog = {
+        topic: log.topic,
+        participants: log.participants,
+        duration: log.duration
+      };
+    } else {
+      // ✅ For general posts, generate roomId and DON'T send debateLog
+      payload.roomId = `general_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+      // ✅ Do NOT include debateLog for general posts
     }
 
-    setLoading(true);
-    try {
-      await apiRequest('/api/forum/posts', 'POST', {
-        roomId,
-        title: title.trim(),
-        content: content.trim()
-      });
-      Alert.alert('Success', 'Your post has been shared to the forum!');
-      navigation.navigate('Forum');
-    } catch (error: any) {
-      Alert.alert('Error', error.message || 'Failed to create post');
-    } finally {
-      setLoading(false);
-    }
-  };
+    console.log('📤 Sending payload:', JSON.stringify(payload, null, 2));
+
+    await apiRequest('/api/forum/posts', 'POST', payload);
+    Alert.alert('✅ Success', 'Your post has been published!');
+    navigation.navigate('Forum');
+  } catch (error: any) {
+    console.error('❌ Error:', error);
+    Alert.alert('❌ Error', error.message || 'Failed to create post');
+  } finally {
+    setLoading(false);
+  }
+};
 
   if (checking || loading) {
     return (
-      <View style={Layout.center}>
+      <View style={CreatePostStyles.loading}>
         <ActivityIndicator size="large" color={Colors.primary} />
-        <Text style={Typography.loadingText}>
+        <Text style={CreatePostStyles.loadingText}>
           {checking ? 'Checking debate...' : 'Creating post...'}
         </Text>
       </View>
@@ -79,57 +140,126 @@ export default function CreateForumPostScreen({ route, navigation }: any) {
   }
 
   return (
-    <View style={Layout.container}>
-      <RibbonButton onPress={() => setSidebarOpen(true)} />
-      <Text style={Typography.forumTitle}>Share to Forum</Text>
-      <Text style={Typography.forumSubtitle}>Share your debate experience with the community</Text>
-      
-      <TextInput
-        style={InputStyles.default}
-        placeholder="Post title..."
-        placeholderTextColor={Colors.textSecondary}
-        value={title}
-        onChangeText={setTitle}
-        maxLength={100}
-      />
-      
-      <TextInput
-        style={[InputStyles.default, Layout.forumContentInput]}
-        placeholder="What did you learn? Any insights? (optional)"
-        placeholderTextColor={Colors.textSecondary}
-        value={content}
-        onChangeText={setContent}
-        multiline
-        numberOfLines={6}
-      />
-      
-      <View style={Layout.forumLogPreview}>
-        <Text style={Typography.forumLogPreviewLabel}>📜 Debate Log included</Text>
-        <Text style={Typography.forumLogPreviewText}>
-          The full debate transcript will be attached to this post automatically.
+    <ScrollView style={{ flex: 1, backgroundColor: Colors.background }}>
+      <View style={CreatePostStyles.container}>
+        <Text style={CreatePostStyles.title}>
+          {isDebatePost ? 'Share Debate Log' : 'New Post'}
         </Text>
+
+        {/* Post Type Selector */}
+        <View style={CreatePostStyles.typeSelector}>
+          {['general', 'challenge', 'debate'].map((type) => {
+            const isDisabled = type === 'debate' && !roomId;
+            return (
+              <TouchableOpacity
+                key={type}
+                style={[
+                  CreatePostStyles.typeBtn,
+                  selectedType === type && CreatePostStyles.typeBtnActive,
+                  isDisabled && CreatePostStyles.typeBtnDisabled
+                ]}
+                onPress={() => {
+                  if (isDisabled) {
+                    Alert.alert('Not Available', 'Debate logs can only be shared from history.');
+                    return;
+                  }
+                  setSelectedType(type as PostType);
+                }}
+              >
+                <Text style={[
+                  CreatePostStyles.typeBtnText,
+                  selectedType === type && CreatePostStyles.typeBtnTextActive,
+                  isDisabled && CreatePostStyles.typeBtnTextDisabled
+                ]}>
+                  {getTypeLabel(type as PostType)}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <Text style={CreatePostStyles.subtitle}>
+          {getTypeDescription(selectedType)}
+        </Text>
+
+        {/* Debate Info (only for debate posts) */}
+        {isDebatePost && roomId && topic && (
+          <View style={CreatePostStyles.infoBox}>
+            <Text style={CreatePostStyles.infoLabel}>📜 Debate Topic</Text>
+            <Text style={[CreatePostStyles.infoTitle, { color: getCategoryColor(topic?.category) }]}>
+              {topic?.title || 'Unknown Topic'}
+            </Text>
+            <Text style={CreatePostStyles.infoMeta}>
+              Participants: {participants?.map((p: any) => p.username).join(', ')}
+            </Text>
+            <Text style={CreatePostStyles.infoMeta}>
+              Log will be attached automatically
+            </Text>
+          </View>
+        )}
+
+        <TextInput
+          style={CreatePostStyles.input}
+          placeholder="Post title..."
+          placeholderTextColor={Colors.textSecondary}
+          value={title}
+          onChangeText={setTitle}
+          maxLength={100}
+        />
+
+        <TextInput
+          style={[CreatePostStyles.input, CreatePostStyles.inputContent]}
+          placeholder="What's on your mind? (optional)"
+          placeholderTextColor={Colors.textSecondary}
+          value={content}
+          onChangeText={setContent}
+          multiline
+          numberOfLines={6}
+        />
+
+        {isDebatePost && fullLog && (
+          <View style={CreatePostStyles.logBox}>
+            <Text style={CreatePostStyles.logLabel}>📜 Debate Log included</Text>
+            <Text style={CreatePostStyles.logText}>
+              The full debate transcript will be attached to this post automatically.
+            </Text>
+            <TouchableOpacity 
+              style={CreatePostStyles.previewBtn}
+              onPress={() => {
+                Alert.alert('📜 Debate Log', fullLog, [
+                  { 
+                    text: 'Copy', 
+                    onPress: async () => {
+                      await Clipboard.setStringAsync(fullLog);
+                      Alert.alert('Copied!', 'Debate log copied to clipboard.');
+                    }
+                  },
+                  { text: 'OK' }
+                ]);
+              }}
+            >
+              <Text style={CreatePostStyles.previewBtnText}>👁️ Preview Log</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        <TouchableOpacity 
+          style={[CreatePostStyles.btn, !title.trim() && CreatePostStyles.disabled]}
+          onPress={handleSubmit}
+          disabled={!title.trim() || loading}
+        >
+          <Text style={CreatePostStyles.btnText}>
+            {isDebatePost ? 'Share to Forum' : 'Publish Post'}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity 
+          style={CreatePostStyles.btnCancel}
+          onPress={() => navigation.goBack()}
+        >
+          <Text style={CreatePostStyles.cancelText}>Cancel</Text>
+        </TouchableOpacity>
       </View>
-      
-      <TouchableOpacity 
-        style={[ButtonStyles.primary, !title.trim() && ButtonStyles.disabled]}
-        onPress={handleSubmit}
-        disabled={!title.trim() || loading}
-      >
-        <Text style={Typography.buttonText}>Share to Forum</Text>
-      </TouchableOpacity>
-      
-      <TouchableOpacity 
-        style={ButtonStyles.logout}
-        onPress={() => navigation.goBack()}
-      >
-        <Text style={Typography.logoutText}>Cancel</Text>
-      </TouchableOpacity>
-      <Sidebar
-        isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        navigation={navigation}
-        currentScreen="History"
-      />
-    </View>
+    </ScrollView>
   );
 }
