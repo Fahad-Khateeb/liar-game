@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, Alert } from 'react-native';
 import { SidebarStyles } from '../styles/sidebar';
 import { clearSelectedTopic, removeAuthToken } from '../../services/api';
 import { useAuth } from '../context/AuthContext';
+import { CommonActions } from '@react-navigation/native';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -45,6 +46,12 @@ export default function Sidebar({ isOpen, onClose, navigation, currentScreen }: 
           }
         }
       ]
+    );
+    navigation.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [{ name: 'Login' }],
+      })
     );
   };
 
