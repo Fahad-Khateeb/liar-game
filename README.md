@@ -12,27 +12,57 @@ Liar Game is a mobile platform where users engage in anonymous 1-on-1 debates to
 
 ## ✨ Features
 
-| Feature | Description |
-|---------|-------------|
-| **Real-time Debates** | Anonymous matchmaking with live chat and typing indicators |
-| **AI Linguistic Analysis** | NeuroBiber integration for communication pattern detection |
-| **Community Forum** | Share debate logs for peer feedback and discussion |
-| **Debate History** | View past debates with full transcripts |
-| **Configurable Timer** | Selectable debate durations (3–30 minutes) |
-| **Visual Feedback** | Message bubbles and typing indicators for clarity |
+### 🔥 Core Features
+
+ Feature  Description 
+----------------------
+ **Real-time Debates**  Anonymous matchmaking with live chat and typing indicators 
+ **Configurable Timer**  Selectable debate durations (10m, 15m, 30m, 1hr, 2hr) 
+ **Debate History**  View past debates with full transcripts 
+ **Local Storage**  Debate logs saved locally for privacy and offline access 
+ **Ongoing Debate Ribbon**  Floating indicator to return to active debates from any screen 
+ **Debate Context**  Messages persist when navigating away from debates 
+
+### 💬 Community Forum
+
+ Feature  Description 
+----------------------
+ **Post Types**  General discussions, debate logs, and challenge modes 
+ **Threaded Comments**  Reddit-style nested replies with collapsible threads 
+ **Voting System**  Up/down voting with toggle functionality 
+ **Post Management**  Edit and delete your own posts 
+ **User Profiles**  Click on usernames to view user profiles 
+ **Category Tags**  Color-coded tags for debate topics (Social, Ethical, Technological, Cultural, Political) 
+
+### 🔐 Authentication & Security
+
+ Feature  Description 
+----------------------
+ **JWT Authentication**  Secure token-based authentication 
+ **User Profiles**  View other users' profiles from forum and debate logs 
+ **Export Consent Flow**  48-hour auto-approve for debate exports 
+
+### 🧠 AI Linguistic Analysis (Coming Soon)
+
+ Feature  Description 
+----------------------
+ **NeuroBiber Integration**  Fast and interpretable stylistic feature extraction 
+ **Communication Patterns**  Real-time analysis of argumentation style 
+ **Rough Signals**  Non-judgmental feedback on communication habits 
 
 ---
 
 ## 🛠️ Tech Stack
 
-| Layer | Technology |
-|-------|------------|
-| **Frontend** | React Native (Expo SDK 56) |
-| **Backend** | Node.js, Express, Socket.io |
-| **Database** | MongoDB Atlas |
-| **AI/Linguistics** | NeuroBiber (Python microservice) |
-| **Authentication** | JWT (JSON Web Tokens) |
-| **Real-time Communication** | WebSockets (Socket.io) |
+ Layer  Technology 
+-------------------
+ **Frontend**  React Native (Expo SDK 56) 
+ **Backend**  Node.js, Express, Socket.io 
+ **Database**  MongoDB Atlas 
+ **AI/Linguistics**  NeuroBiber (Python microservice - planned) 
+ **Authentication**  JWT (JSON Web Tokens) 
+ **Real-time Communication**  WebSockets (Socket.io) 
+ **Local Storage**  AsyncStorage 
 
 ---
 
@@ -40,22 +70,86 @@ Liar Game is a mobile platform where users engage in anonymous 1-on-1 debates to
 
 ```
 liar-game/
-├── backend/                     # Node.js server
+├── backend/
 │   ├── src/
-│   │   ├── controllers/         # Request handlers
-│   │   ├── middleware/          # Auth & validation
-│   │   ├── models/              # MongoDB schemas
-│   │   ├── routes/              # API endpoints
-│   │   └── index.ts             # Server entry
+│   │   ├── config/
+│   │   │   └── index.ts
+│   │   ├── controllers/
+│   │   │   └── authController.ts
+│   │   ├── middleware/
+│   │   │   └── auth.ts
+│   │   ├── models/
+│   │   │   ├── DebateHistory.ts
+│   │   │   ├── ForumComment.ts
+│   │   │   ├── ForumPost.ts
+│   │   │   ├── Topic.ts
+│   │   │   ├── User.ts
+│   │   │   └── Vote.ts
+│   │   ├── routes/
+│   │   │   ├── authRoutes.ts
+│   │   │   ├── forumRoutes.ts
+│   │   │   ├── historyRoutes.ts
+│   │   │   ├── topicRoutes.ts
+│   │   │   └── userRoutes.ts
+│   │   └── index.ts
 │   ├── package.json
 │   └── tsconfig.json
-├── mobile/                      # React Native app
+├── mobile/
 │   ├── app/
-│   │   ├── styles/              # Shared UI styles
-│   │   ├── screens/             # All app screens
-│   │   └── services/            # API & socket client
-│   ├── assets/                  # Images & icons
-│   ├── app.json                 # Expo configuration
+│   │   ├── components/
+│   │   │   ├── ClickableUsername.tsx
+│   │   │   ├── NotificationManager.tsx
+│   │   │   ├── OngoingDebateRibbon.tsx
+│   │   │   ├── RibbonButton.tsx
+│   │   │   ├── Sidebar.tsx
+│   │   │   └── Text.tsx
+│   │   ├── context/
+│   │   │   ├── AuthContext.tsx
+│   │   │   └── DebateContext.tsx
+│   │   ├── screens/
+│   │   │   ├── createForumPost.tsx
+│   │   │   ├── debate.tsx
+│   │   │   ├── durationPicker.tsx
+│   │   │   ├── forum.tsx
+│   │   │   ├── forumPost.tsx
+│   │   │   ├── history.tsx
+│   │   │   ├── historyDetail.tsx
+│   │   │   ├── index.tsx
+│   │   │   ├── login.tsx
+│   │   │   ├── matchmaking.tsx
+│   │   │   ├── profile.tsx
+│   │   │   ├── register.tsx
+│   │   │   └── topics.tsx
+│   │   ├── styles/
+│   │   │   ├── screens/
+│   │   │   │   ├── auth.ts
+│   │   │   │   ├── createPost.ts
+│   │   │   │   ├── debate.ts
+│   │   │   │   ├── forum.ts
+│   │   │   │   ├── forumPost.ts
+│   │   │   │   ├── history.ts
+│   │   │   │   ├── historyDetail.ts
+│   │   │   │   ├── home.ts
+│   │   │   │   ├── matchmaking.ts
+│   │   │   │   ├── profile.ts
+│   │   │   │   └── topics.ts
+│   │   │   ├── colors.ts
+│   │   │   └── index.ts
+│   │   └── utils/
+│   │       └── categoryColors.ts
+│   ├── services/
+│   │   ├── api.ts
+│   │   └── localStorage.ts
+│   ├── assets/
+│   │   ├── android-icon-background.png
+│   │   ├── android-icon-foreground.png
+│   │   ├── android-icon-monochrome.png
+│   │   ├── favicon.png
+│   │   ├── icon.png
+│   │   └── splash-icon.png
+│   ├── app.json
+│   ├── babel.config.js
+│   ├── index.ts
 │   ├── package.json
 │   └── tsconfig.json
 ├── .gitignore
@@ -96,7 +190,7 @@ The backend will run on `http://localhost:3000`.
 
 ```bash
 cd mobile
-npm install --legacy-peer-deps
+npm install
 npx expo start
 ```
 
@@ -112,6 +206,7 @@ Create a `.env` file in the `backend/` directory:
 PORT=3000
 MONGODB_URI=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret
+HOST=0.0.0.0
 ```
 
 For the mobile app, update the `BACKEND_URL` in `mobile/services/api.ts` with your computer's IP address.
@@ -149,22 +244,29 @@ University of Greater Manchester
 
 ## 📌 Status
 
-| Aspect | Status |
-|--------|--------|
-| **Development** | 🟢 Active |
-| **Expo SDK** | 56.0.0 |
-| **Backend** | 🟢 Running |
-| **Mobile App** | 🟢 Functional |
+ Aspect  Status 
+----------------
+ **Development**  🟢 Active 
+ **Expo SDK**  56.0.0 
+ **Backend**  🟢 Running 
+ **Mobile App**  🟢 Functional 
+ **Authentication**  🟢 Complete 
+ **Debate Engine**  🟢 Complete 
+ **Community Forum**  🟢 Complete 
+ **User Profiles**  🟢 Complete 
+ **NeuroBiber AI**  🟡 Planned 
 
 ---
 
 ## 🔜 Upcoming Features
 
-- [ ] Complete Community Forum with threaded comments
-- [ ] Full NeuroBiber integration for real-time linguistic analysis
-- [ ] User profiles with debate statistics
+- [ ] Complete NeuroBiber integration for linguistic analysis
 - [ ] Enhanced matchmaking with skill-based pairing
-- [ ] Push notifications for debate invites
+- [ ] Push notifications for export requests
+- [ ] User badges and achievements
+- [ ] Challenge mode with structured debate missions
+- [ ] Advanced filtering and search for forum posts
+- [ ] Production build optimization
 
 ---
 
@@ -181,3 +283,5 @@ For questions or feedback, please reach out via the university email system.
 ---
 
 **© 2026 Fahad Alaa Mahdy al-Khateeb – University of Greater Manchester**
+
+---
