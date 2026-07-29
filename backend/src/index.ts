@@ -1,19 +1,23 @@
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
+import { config } from './config';
 import mongoose from 'mongoose';
+import jwt from 'jsonwebtoken';
 import http from 'http';
 import { Server } from 'socket.io';
 import authRoutes from './routes/authRoutes';
+import userRoutes from './routes/userRoutes';
 import topicRoutes from './routes/topicRoutes';
 import historyRoutes from './routes/historyRoutes';
 import DebateHistory from './models/DebateHistory';
 import forumRoutes from './routes/forumRoutes';
 
-dotenv.config();
-
 const app = express();
 const server = http.createServer(app);
+
+app.use(cors());
+app.use(express.json());
+
 const io = new Server(server, {
   cors: {
     origin: '*',
@@ -21,11 +25,8 @@ const io = new Server(server, {
   }
 });
 
-app.use(cors());
-app.use(express.json());
-
 // MongoDB connection
-mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/liar_game')
+mongoose.connect(config.mongoUri)
   .then(() => console.log('MongoDB connected'))
   .catch(err => console.error('MongoDB connection error:', err));
 
@@ -34,10 +35,27 @@ app.use('/api/auth', authRoutes);
 app.use('/api/topics', topicRoutes);
 app.use('/api/history', historyRoutes);
 app.use('/api/forum', forumRoutes);
+app.use('/api/users', userRoutes);
 
 // Health check
 app.get('/health', (req, res) => {
   res.json({ status: 'OK', message: 'Backend is running' });
+});
+
+// Notification Test
+app.get('/api/test-notification/:userId', (req, res) => {
+  const { userId } = req.params;
+  console.log(`🧪 Testing notification for user ${userId}`);
+  
+  io.to(`user_${userId}`).emit('exportRequested', {
+    roomId: 'test_room',
+    requestedBy: 'Test User',
+    requestedAt: new Date(),
+    expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000),
+    isInDebate: false
+  });
+  
+  res.json({ message: 'Test notification sent to user room' });
 });
 
 // ============ Matchmaking Queue ============
@@ -57,12 +75,13 @@ interface RoomData {
   users: Set<string>;
   participants: { userId: string; username: string; role: string }[];
   messages: any[];
-  topic: { id: string; title: string; duration: number };
+  topic: { id: string; title: string; duration: number; category: string };
   timer: NodeJS.Timeout | null;
   timeLeft: number;
 }
 
 const rooms: Map<string, RoomData> = new Map();
+const activeDebates: Map<string, Set<string>> = new Map();
 
 // ============ Room Helpers ============
 function getRoom(roomId: string): RoomData {
@@ -71,7 +90,7 @@ function getRoom(roomId: string): RoomData {
       users: new Set(),
       participants: [],
       messages: [],
-      topic: { id: 'unknown', title: 'Debate Topic', duration: 300 },
+      topic: { id: 'unknown', title: 'Debate Topic', duration: 300, category: 'general' },
       timer: null,
       timeLeft: 0
     });
@@ -94,7 +113,8 @@ async function saveDebateHistory(roomId: string, room: RoomData) {
       roomId,
       topic: {
         id: room.topic.id || 'unknown',
-        title: room.topic.title || 'Unknown topic'
+        title: room.topic.title || 'Unknown topic',
+        category: room.topic.category || 'general'
       },
       participants: room.participants.map((p) => ({
         userId: p.userId,
@@ -123,12 +143,6 @@ async function saveDebateHistory(roomId: string, room: RoomData) {
 // ============ Timer Functions ============
 function startTimer(roomId: string) {
   const room = getRoom(roomId);
-
-  console.log(`🔍 startTimer called for room ${roomId}`);
-  console.log(`   Room exists: ${rooms.has(roomId)}`);
-  console.log(`   Users: ${room.users.size}/2`);
-  console.log(`   Topic duration: ${room.topic.duration}`);
-  console.log(`   Timer exists: ${!!room.timer}`);
   
   if (room.users.size !== 2) {
     console.log(`⏱️ Cannot start: ${room.users.size}/2 users`);
@@ -201,11 +215,62 @@ function endDebate(roomId: string) {
 }
 
 // ============ Socket.io ============
+// ✅ Socket authentication middleware using config
+io.use((socket, next) => {
+  const token = socket.handshake.auth.token || socket.handshake.query.token;
+  
+  // ✅ Only log auth attempts, not every connection
+  if (!token) {
+    console.log('❌ Socket auth failed: No token provided');
+    return next(new Error('Authentication required'));
+  }
+  
+  try {
+    const decoded = jwt.verify(token, config.jwtSecret) as { userId: string };
+    socket.data.userId = decoded.userId;
+    // ✅ Remove the success log - it's too noisy
+    // console.log(`✅ Socket authenticated for user: ${decoded.userId}`);
+    next();
+  } catch (error: any) {
+    console.log('❌ Socket auth failed:', error.message);
+    return next(new Error('Invalid token'));
+  }
+});
+
 io.on('connection', (socket) => {
-  console.log('🟢 User connected:', socket.id);
+  const userId = socket.data.userId;
+  
+  // ✅ Only log new connections
+  if (userId) {
+    console.log(`🟢 User connected: ${userId}`);
+  } else {
+    console.log('🟢 Socket connected (unauthenticated)');
+  }
+
+  // ✅ Join user's personal room - check if already joined
+  if (userId) {
+    const roomName = `user_${userId}`;
+    const room = io.sockets.adapter.rooms.get(roomName);
+    const isAlreadyInRoom = room?.has(socket.id);
+    
+    if (!isAlreadyInRoom) {
+      socket.join(roomName);
+      // ✅ Only log when joining a new room
+      console.log(`🔗 User ${userId} joined room`);
+    }
+    socket.emit('authenticated', { success: true });
+  }
+
+  // ✅ Manual authenticate for fallback (when token wasn't sent)
+  socket.on('authenticate', (userId: string) => {
+    socket.data.userId = userId;
+    socket.join(`user_${userId}`);
+    console.log(`🔗 User ${userId} joined room user_${userId}`);
+    socket.emit('authenticated', { success: true });
+  });
 
   // ============ Matchmaking ============
-  socket.on('joinQueue', (data: { userId: string; username: string; topicId: string; topicTitle: string; duration: number }) => {
+  socket.on('joinQueue', (data: { userId: string; username: string; topicId: string; topicTitle: string; duration: number; topicCategory?: string }) => {
     console.log(`📋 ${data.username} queued: ${data.topicTitle} (${data.duration}s)`);
     
     let match = matchmakingQueue.find(q =>
@@ -235,15 +300,13 @@ io.on('connection', (socket) => {
       const roomId = `${data.topicId}_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
       console.log(`   Room created: ${roomId}`);
       
-      // Create room with topic data
       const room = getRoom(roomId);
       room.topic = {
         id: data.topicId,
         title: data.topicTitle,
-        duration: data.duration
+        duration: data.duration,
+        category: data.topicCategory || 'general'
       };
-      console.log(`   Room topic set:`, room.topic);
-      console.log(`   Room data:`, rooms.get(roomId));
       
       socket.join(roomId);
       const matchedSocket = io.sockets.sockets.get(match.socketId);
@@ -251,7 +314,7 @@ io.on('connection', (socket) => {
       
       const matchData = (opponent: string, opponentId: string) => ({
         roomId,
-        topic: { id: data.topicId, title: data.topicTitle },
+        topic: { id: data.topicId, title: data.topicTitle, category: data.topicCategory || 'general' },
         opponent,
         opponentId
       });
@@ -279,16 +342,16 @@ io.on('connection', (socket) => {
   // ============ Debate ============
   socket.on('joinDebate', ({ roomId, userId, username }: { roomId: string; userId: string; username: string }) => {
     socket.join(roomId);
+
+    // ✅ Add user to their personal room for notifications
+    socket.join(`user_${userId}`);
+    
     console.log(`🏠 User ${socket.id} joined debate room: ${roomId}`);
     
     const room = getRoom(roomId);
-    console.log(`   Room data:`, {
-      users: [...room.users],
-      topic: room.topic,
-      timeLeft: room.timeLeft,
-      timer: !!room.timer
-    });
     room.users.add(socket.id);
+
+    console.log(`🏠 User ${socket.id} joined debate room: ${roomId}`);
     
     const existing = room.participants.find(p => p.userId === userId);
     if (!existing) {
@@ -323,10 +386,6 @@ io.on('connection', (socket) => {
   socket.on('sendMessage', ({ roomId, message }: { roomId: string; message: any }) => {
     console.log(`📨 Message in room ${roomId}: ${message.text}`);
     const room = getRoom(roomId);
-    if (!room) {
-      console.log(`❌ Room ${roomId} not found!`);
-      return;
-    }
     room.messages.push({
       userId: message.userId,
       username: message.username,
@@ -334,12 +393,31 @@ io.on('connection', (socket) => {
       timestamp: new Date()
     });
     socket.to(roomId).emit('newMessage', { ...message, timestamp: new Date() });
-    console.log(`   Message broadcast to room`);
   });
 
   // ============ Typing ============
   socket.on('typing', ({ roomId, isTyping }: { roomId: string; isTyping: boolean }) => {
     socket.to(roomId).emit('userTyping', { userId: socket.id, isTyping });
+  });
+
+  // ============ Active Debate Tracking ============
+  socket.on('debateActive', ({ roomId, userId }: { roomId: string; userId: string }) => {
+    if (!activeDebates.has(roomId)) {
+      activeDebates.set(roomId, new Set());
+    }
+    activeDebates.get(roomId)!.add(userId);
+    console.log(`🔵 User ${userId} active in debate ${roomId}`);
+  });
+
+  socket.on('debateInactive', ({ roomId, userId }: { roomId: string; userId: string }) => {
+    const room = activeDebates.get(roomId);
+    if (room) {
+      room.delete(userId);
+      if (room.size === 0) {
+        activeDebates.delete(roomId);
+      }
+    }
+    console.log(`🔴 User ${userId} inactive in debate ${roomId}`);
   });
 
   // ============ Disconnect ============
@@ -360,22 +438,15 @@ io.on('connection', (socket) => {
       matchmakingQueue.splice(index, 1);
     }
   });
-
-  // ============ Test Handler ============
-  socket.on('testRoom', ({ roomId }: { roomId: string }) => {
-    const room = io.sockets.adapter.rooms.get(roomId);
-    socket.emit('roomInfo', { 
-      users: room ? [...room] : [], 
-      roomId 
-    });
-  });
 });
+
+app.set('io', io);
+app.set('activeDebates', activeDebates);
 
 // ============ Server Listen ============
-const PORT = process.env.PORT || 3000;
-const HOST = process.env.HOST || '0.0.0.0';
-
-server.listen(Number(PORT), HOST, () => {
-  console.log(`🚀 Backend running on http://${HOST}:${PORT}`);
-  console.log(`   For phone: http://${HOST}:${PORT}`);
+server.listen(Number(config.port), config.host, () => {
+  console.log(`🚀 Backend running on http://${config.host}:${config.port}`);
+  console.log(`   For phone: http://${config.host}:${config.port}`);
 });
+
+export { app, server };
