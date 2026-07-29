@@ -1,7 +1,10 @@
+// topics.tsx
 import React, { useEffect, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, FlatList, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { Text } from '../app/components/Text';
 import { getTopics, setSelectedTopic } from '../services/api';
-import { Layout, Typography, ButtonStyles, Colors } from './styles';
+import { Colors, TopicsStyles } from './styles';
+import { getCategoryColor } from './utils/categoryColors';
 import RibbonButton from './components/RibbonButton';
 import Sidebar from './components/Sidebar';
 
@@ -37,56 +40,43 @@ export default function TopicsScreen({ navigation }: any) {
   const handleSelectTopic = async (topic: Topic) => {
     setSelectedId(topic._id);
     await setSelectedTopic(topic);
-    console.log('Topic selected and saved:', topic.title);
-    // Small delay to ensure storage is complete before navigation
+    console.log('Topic selected:', topic.title, 'Category:', topic.category);
     setTimeout(() => {
-        navigation.goBack();
+      navigation.goBack();
     }, 300);
-  };
-
-  const getCategoryColor = (category: string) => {
-    switch (category) {
-      case 'social': return Colors.categorySocial;
-      case 'ethical': return Colors.categoryEthical;
-      case 'technological': return Colors.categoryTechnological;
-      case 'cultural': return Colors.categoryCultural;
-      case 'political': return Colors.categoryPolitical;
-      default: return Colors.primary;
-    }
   };
 
   const renderTopicCard = ({ item }: { item: Topic }) => (
     <TouchableOpacity
-      style={[ButtonStyles.card, selectedId === item._id && ButtonStyles.cardSelected]}
-      onPress={() => handleSelectTopic(item)}>
-      <View style={[ButtonStyles.categoryBadge, { backgroundColor: getCategoryColor(item.category) }]}>
-        <Text style={Typography.categoryText}>{item.category}</Text>
+      style={[TopicsStyles.card, selectedId === item._id && TopicsStyles.cardSelected]}
+      onPress={() => handleSelectTopic(item)}
+    >
+      <View style={[TopicsStyles.badge, { backgroundColor: getCategoryColor(item.category) }]}>
+        <Text style={TopicsStyles.badgeText}>{item.category}</Text>
       </View>
-      <Text style={Typography.cardTitle}>{item.title}</Text>
-      <Text style={Typography.cardDescription}>{item.description}</Text>
+      <Text style={TopicsStyles.title}>{item.title}</Text>
+      <Text style={TopicsStyles.desc}>{item.description}</Text>
     </TouchableOpacity>
   );
 
   if (loading) {
     return (
-      <View style={Layout.center}>
+      <View style={TopicsStyles.loading}>
         <ActivityIndicator size="large" color={Colors.primary} />
-        <Text style={Typography.loadingText}>Loading topics...</Text>
+        <Text style={TopicsStyles.loadingText}>Loading topics...</Text>
       </View>
     );
   }
 
   return (
-    <View style={Layout.container}>
+    <View style={TopicsStyles.container}>
       <RibbonButton onPress={() => setSidebarOpen(true)} />
-      <Text style={Typography.title}>Choose a Topic</Text>
-      <Text style={Typography.subtitle}>Select what you want to debate</Text>
       <FlatList
         data={topics}
         keyExtractor={(item) => item._id}
         renderItem={renderTopicCard}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={Layout.listContent}
+        contentContainerStyle={TopicsStyles.list}
       />
       <Sidebar
         isOpen={sidebarOpen}
