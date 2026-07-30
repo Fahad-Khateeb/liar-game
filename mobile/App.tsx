@@ -20,6 +20,7 @@ import ForumScreen from './app/forum';
 import ForumPostScreen from './app/forumPost';
 import CreateForumPostScreen from './app/createForumPost';
 import ProfileScreen from './app/profile';
+import AnalysisScreen from './app/analysis';
 
 const Stack = createNativeStackNavigator();
 
@@ -60,6 +61,7 @@ function RootNavigator({ navigationRef }: any) {
             <Stack.Screen name="Debate" component={DebateScreen} />
             <Stack.Screen name="HistoryDetail" component={HistoryDetailScreen} />
             <Stack.Screen name="CreateForumPost" component={CreateForumPostScreen} />
+            <Stack.Screen name="Analysis" component={AnalysisScreen} />
           </>
         )}
       </Stack.Navigator>
