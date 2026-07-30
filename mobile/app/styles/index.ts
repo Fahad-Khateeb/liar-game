@@ -14,3 +14,4 @@ export { ForumStyles } from './screens/forum';
 export { ForumPostStyles } from './screens/forumPost';
 export { CreatePostStyles } from './screens/createPost';
 export { ProfileStyles } from './screens/profile';
+export { AnalysisStyles } from './screens/analysis'
