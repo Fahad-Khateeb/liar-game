@@ -28,9 +28,7 @@ export const register = async (req: Request, res: Response) => {
       user: {
         id: user._id,
         username: user.username,
-        totalDebates: user.totalDebates || 0,
-        debatesWon: user.debatesWon || 0,
-        debatesLost: user.debatesLost || 0
+        totalDebates: user.totalDebates || 0
       }
     });
   } catch (error) {
@@ -64,9 +62,7 @@ export const login = async (req: Request, res: Response) => {
       user: {
         id: user._id,
         username: user.username,
-        totalDebates: user.totalDebates || 0,
-        debatesWon: user.debatesWon || 0,
-        debatesLost: user.debatesLost || 0
+        totalDebates: user.totalDebates || 0
       }
     });
   } catch (error) {
