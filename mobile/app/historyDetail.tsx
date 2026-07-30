@@ -2,8 +2,8 @@
 import React, { useEffect, useState } from 'react';
 import { View, FlatList, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { Text } from '../app/components/Text';
-import { apiRequest } from '../services/api';
-import { getDebateLog } from '../services/localStorage';
+import { apiRequest, requestDebateAnalysis, getDebateAnalysis } from '../services/api';
+import { getDebateLog, getReportLocal, saveReportLocal } from '../services/localStorage';
 import { Colors, HistoryDetailStyles } from './styles';
 import RibbonButton from './components/RibbonButton';
 import Sidebar from './components/Sidebar';
@@ -52,6 +52,12 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
   const [loading, setLoading] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
+  
+  // Analysis states
+  const [analysis, setAnalysis] = useState<any>(null);
+  const [hasExistingAnalysis, setHasExistingAnalysis] = useState(false);
+  const [requestingAnalysis, setRequestingAnalysis] = useState(false);
+  const [checkingAnalysis, setCheckingAnalysis] = useState(true);
 
   useEffect(() => {
     loadData();
@@ -63,13 +69,55 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
       setCurrentUser(userData);
       const debateData = await apiRequest(`/api/history/${roomId}`, 'GET');
       setDebate(debateData);
+      
+      // Check for existing analysis after loading debate
+      await checkExistingAnalysis(roomId);
     } catch (error) {
       console.error('❌ Load data error:', error);
       Alert.alert('Error', 'Failed to load debate details');
       navigation.goBack();
     } finally {
       setLoading(false);
+      setCheckingAnalysis(false);
     }
+  };
+
+  const checkExistingAnalysis = async (roomId: string) => {
+    try {
+      console.log('🔍 Checking for existing analysis for room:', roomId);
+      
+      // Check local storage first
+      const localReport = await getReportLocal(roomId);
+      if (localReport) {
+        console.log('✅ Found analysis locally');
+        setAnalysis(localReport);
+        setHasExistingAnalysis(true);
+        return;
+      }
+
+      // Check server
+      const serverReport = await getDebateAnalysis(roomId);
+      if (serverReport && serverReport.status === 'completed') {
+        console.log('✅ Found analysis on server');
+        setAnalysis(serverReport);
+        setHasExistingAnalysis(true);
+        // Save to local storage
+        await saveReportLocal(serverReport);
+      } else {
+        console.log('ℹ️ No existing analysis found');
+        setHasExistingAnalysis(false);
+        setAnalysis(null);
+      }
+    } catch (error) {
+      console.log('❌ Error checking existing analysis:', error);
+      setHasExistingAnalysis(false);
+      setAnalysis(null);
+    }
+  };
+
+  const refreshAnalysis = async () => {
+    console.log('🔄 Refreshing analysis state...');
+    await checkExistingAnalysis(roomId);
   };
 
   const formatDate = (dateString: string) => {
@@ -105,6 +153,103 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
     }
   };
 
+  // NEW: Handle analysis request
+  const handleAnalyze = async () => {
+    if (!debate || requestingAnalysis) return;
+
+    // Check if analysis already exists before making request
+    if (hasExistingAnalysis) {
+      Alert.alert('Analysis Exists', 'This debate has already been analyzed.');
+      return;
+    }
+
+    const messages = debate.messages || [];
+    if (messages.length === 0) {
+      Alert.alert('No Messages', 'This debate has no messages to analyze.');
+      return;
+    }
+
+    console.log('🔍 Preparing analysis with:');
+    console.log('📝 Room ID:', roomId);
+    console.log('📝 Messages count:', messages.length);
+
+    // Get opponent info
+    const opponent = debate.participants.find(p => p.userId !== currentUser?._id);
+    
+    setRequestingAnalysis(true);
+    try {
+      const formattedMessages = messages.map((msg: any) => ({
+        text: msg.text,
+        sender: msg.userId === currentUser?._id ? 'user' : 'opponent',
+        senderId: msg.userId,
+        timestamp: msg.timestamp
+      }));
+      
+      console.log('📤 Sending messages to API:', formattedMessages.length);
+      
+      const result = await requestDebateAnalysis(
+        roomId,
+        formattedMessages,
+        debate.topic.title || 'General Debate',
+        opponent?.userId || 'unknown',
+        opponent?.username || 'Opponent',
+        debate.duration || 0,
+        'classic'
+      );
+
+      console.log('✅ Analysis result:', result);
+
+      if (result.report) {
+        // Save to local storage
+        await saveReportLocal(result.report);
+        
+        // Refresh the analysis state to ensure UI updates
+        await refreshAnalysis();
+        
+        // Show success alert with navigation
+        Alert.alert(
+          '✅ Analysis Complete',
+          'Your debate has been analyzed!',
+          [
+            {
+              text: 'View Results',
+              onPress: () => {
+                console.log('📱 Navigating to Analysis with report:', result.report.roomId);
+                navigation.navigate('Analysis', { 
+                  roomId: roomId,
+                  report: result.report 
+                });
+              }
+            },
+            { text: 'OK', style: 'cancel' }
+          ]
+        );
+      } else if (result.message === 'Analysis already exists') {
+        Alert.alert('Analysis Exists', 'This debate has already been analyzed.');
+        await refreshAnalysis();
+      } else {
+        Alert.alert('Error', 'Failed to analyze debate. Please try again.');
+      }
+    } catch (error: any) {
+      console.error('❌ Analysis request error:', error);
+      console.error('❌ Error details:', error.message);
+      Alert.alert(
+        '❌ Error',
+        error.message || 'Failed to request analysis. Please try again.'
+      );
+    } finally {
+      setRequestingAnalysis(false);
+    }
+  };
+
+  // NEW: View analysis
+  const viewAnalysis = () => {
+    navigation.navigate('Analysis', { 
+      roomId: roomId,
+      report: analysis 
+    });
+  };
+
   if (loading) {
     return (
       <View style={HistoryDetailStyles.loading}>
@@ -128,9 +273,23 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
 
   const isRequester = currentUser?._id === debate.exportRequested?.requestedBy;
 
+  console.log('🔍 Debug - Analysis section should show:', {
+    hasMessages: debate?.messages?.length > 0,
+    hasAnalysis: hasExistingAnalysis,
+    debateId: debate?.roomId
+  });
+  
   return (
     <View style={HistoryDetailStyles.container}>
       <RibbonButton onPress={() => setSidebarOpen(true)} />
+
+      {/* ✅ Header - Centered */}
+      <View style={HistoryDetailStyles.header}>
+        <Text style={HistoryDetailStyles.headerTitle}>Session Details</Text>
+        <Text style={HistoryDetailStyles.headerSubtitle}>
+          {debate.topic?.title || 'Debate'}
+        </Text>
+      </View>
 
       {/* Debate Info - Elegant, left-aligned */}
       <View style={HistoryDetailStyles.infoSection}>
@@ -200,6 +359,44 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
         >
           <Text style={HistoryDetailStyles.viewLogBtnText}>📜 View Full Log</Text>
         </TouchableOpacity>
+
+        {/* NEW: NeuroBiber Analysis Section */}
+        <View style={HistoryDetailStyles.analysisSection}>
+          <Text style={HistoryDetailStyles.analysisTitle}>🧠 Communication Analysis</Text>
+          <Text style={HistoryDetailStyles.analysisSubtitle}>
+            Get AI-powered insights on your communication style
+          </Text>
+
+          {!hasExistingAnalysis ? (
+            <TouchableOpacity
+              style={[
+                HistoryDetailStyles.analyzeBtn,
+                requestingAnalysis && HistoryDetailStyles.analyzeBtnDisabled
+              ]}
+              onPress={handleAnalyze}
+              disabled={requestingAnalysis}
+            >
+              <Text style={HistoryDetailStyles.analyzeBtnText}>
+                {requestingAnalysis ? '⏳ Analyzing...' : '🔬 Analyze Debate'}
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              style={HistoryDetailStyles.viewAnalysisBtn}
+              onPress={viewAnalysis}
+            >
+              <Text style={HistoryDetailStyles.viewAnalysisBtnText}>
+                📊 View Analysis Results
+              </Text>
+              {analysis?.summary?.dominant_style && (
+                <Text style={HistoryDetailStyles.analysisPreview}>
+                  Style: {analysis.summary.dominant_style} • 
+                  Effectiveness: {analysis.summary.communication_effectiveness || 0}%
+                </Text>
+              )}
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
 
       {/* Export Section */}

@@ -27,6 +27,26 @@ export const HistoryDetailStyles = StyleSheet.create({
     fontSize: 18,
   },
 
+  // ✅ Header Styles
+  header: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+    alignItems: 'center',
+    backgroundColor: Colors.background,
+  },
+  headerTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: Colors.text,
+  },
+  headerSubtitle: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+    marginTop: 2,
+  },
+
   // ----- Info Section (Elegant, left-aligned) -----
   infoSection: {
     width: '100%',
@@ -201,5 +221,58 @@ export const HistoryDetailStyles = StyleSheet.create({
     fontSize: 16,
     textAlign: 'center',
     marginTop: 20,
+  },
+
+  // ----- Analysis Section -----
+  analysisSection: {
+    marginTop: 16,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+  },
+  analysisTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: Colors.text,
+    marginBottom: 4,
+  },
+  analysisSubtitle: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    marginBottom: 12,
+  },
+  analyzeBtn: {
+    backgroundColor: Colors.primary,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  analyzeBtnDisabled: {
+    opacity: 0.6,
+  },
+  analyzeBtnText: {
+    color: '#fff',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  viewAnalysisBtn: {
+    backgroundColor: Colors.success + '20',
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: Colors.success,
+  },
+  viewAnalysisBtnText: {
+    color: Colors.success,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  analysisPreview: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    marginTop: 4,
   },
 });
