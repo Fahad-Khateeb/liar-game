@@ -10,7 +10,6 @@ export interface IDebateHistory extends Document {
   participants: {
     userId: string;
     username: string;
-    role: 'persuader' | 'listener';
   }[];
   messages: {
     userId: string;
@@ -42,12 +41,11 @@ const DebateHistorySchema = new Schema({
   topic: {
     id: { type: String, required: true },
     title: { type: String, required: true },
-    category: { type: String, default: 'general' }  // ✅ Add category with default
+    category: { type: String, default: 'general' }
   },
   participants: [{
     userId: { type: String, required: true },
     username: { type: String, required: true },
-    role: { type: String, enum: ['persuader', 'listener'], required: true }
   }],
   messages: [{
     userId: { type: String, required: true },

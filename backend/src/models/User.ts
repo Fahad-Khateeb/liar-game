@@ -5,8 +5,6 @@ export interface IUser extends Document {
   password: string;
   createdAt: Date;
   totalDebates: number;
-  debatesWon: number;
-  debatesLost: number;
 }
 
 const UserSchema = new Schema({
@@ -27,14 +25,6 @@ const UserSchema = new Schema({
     default: Date.now 
   },
   totalDebates: { 
-    type: Number, 
-    default: 0 
-  },
-  debatesWon: { 
-    type: Number, 
-    default: 0 
-  },
-  debatesLost: { 
     type: Number, 
     default: 0 
   }
