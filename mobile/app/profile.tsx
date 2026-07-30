@@ -54,6 +54,17 @@ export default function ProfileScreen({ navigation }: any) {
     }
   };
 
+  const [statistics, setStatistics] = useState(null);
+
+  const fetchStatistics = async () => {
+    try {
+      const data = await apiRequest('/api/statistics/me', 'GET');
+      setStatistics(data);
+    } catch (error) {
+      console.log('No statistics yet');
+    }
+  };
+
   const handleLogout = async () => {
     Alert.alert(
       'Logout',
@@ -121,6 +132,42 @@ export default function ProfileScreen({ navigation }: any) {
             <Text style={ProfileStyles.statLabel}>Sessions</Text>
           </View>
         </View>
+
+        {/* {statistics && ( */}
+          {/* <View style={ProfileStyles.analytics}> */}
+            {/* <Text style={ProfileStyles.analyticsTitle}>📊 Communication Style</Text> */}
+            
+            {/* <View style={ProfileStyles.styleChart}> */}
+              {/* <View style={ProfileStyles.styleBar}> */}
+                {/* <Text style={ProfileStyles.styleLabel}>Persuasive</Text> */}
+                {/* <View style={ProfileStyles.barTrack}> */}
+                  {/* <View style={[ProfileStyles.barFill, { width: `${statistics.averageScores.style.persuasive * 100}%` }]} /> */}
+                {/* </View> */}
+                {/* <Text style={ProfileStyles.styleValue}>{Math.round(statistics.averageScores.style.persuasive * 100)}%</Text> */}
+              {/* </View> */}
+              {/* Repeat for exploratory, collaborative, defensive */}
+            {/* </View> */}
+            
+            {/* <Text style={ProfileStyles.analyticsSubtitle}>📈 Vocabulary Growth</Text> */}
+            {/* <View style={ProfileStyles.chartContainer}> */}
+              {/* Chart showing vocabulary growth over time */}
+            {/* </View> */}
+            
+            {/* <Text style={ProfileStyles.analyticsSubtitle}>💪 Common Strengths</Text> */}
+            {/* {statistics.commonStrengths.map((item, index) => ( */}
+              {/* <Text key={index} style={ProfileStyles.strengthItem}> */}
+                {/* • {item.strength} ({item.count} debates) */}
+              {/* </Text> */}
+            {/* ))} */}
+            
+            {/* <Text style={ProfileStyles.analyticsSubtitle}>🎯 Areas for Improvement</Text> */}
+            {/* {statistics.commonImprovements.map((item, index) => ( */}
+              {/* <Text key={index} style={ProfileStyles.improvementItem}> */}
+                {/* • {item.improvement} ({item.count} debates) */}
+              {/* </Text> */}
+            {/* ))} */}
+          {/* </View> */}
+        {/* )} */}
 
         {/* Top Topics - from actual debates */}
         <View style={ProfileStyles.topics}>
