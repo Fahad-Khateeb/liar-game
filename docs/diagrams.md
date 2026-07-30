@@ -166,12 +166,12 @@ graph LR
     end
     
     subgraph "System"
-        APP[Liar Game<br/>Mobile Application]
+        APP[Liar Game Mobile Application]
     end
     
     subgraph "External Systems"
-        DB[(MongoDB<br/>Database)]
-        NB[NeuroBiber<br/>AI Service]
+        DB[(MongoDB Database)]
+        NB[NeuroBiber AI Service]
     end
     
     U -->"1. Register/Login" APP
@@ -195,8 +195,8 @@ graph LR
 ## 4. Data Flow Diagram - Level 1
 
 ```mermaid
-graph TD
-    subgraph "1. Authentication Flow"
+graph TB
+    subgraph "Authentication Flow"
         A1[User Input] --> A2[Login/Register]
         A2 --> A3[Validate Credentials]
         A3 --> A4[Generate JWT]
@@ -204,7 +204,7 @@ graph TD
         A5 --> A6[Access Granted]
     end
     
-    subgraph "2. Debate Flow"
+    subgraph "Debate Flow"
         B1[Select Topic] --> B2[Join Matchmaking Queue]
         B2 --> B3[Find Opponent]
         B3 --> B4[Create Room]
@@ -215,7 +215,7 @@ graph TD
         B8 --> B9[End Debate]
     end
     
-    subgraph "3. Analysis Flow"
+    subgraph "Analysis Flow"
         C1[Request Analysis] --> C2[Extract User Messages]
         C2 --> C3[Call NeuroBiber API]
         C3 --> C4[Generate Features]
@@ -224,7 +224,7 @@ graph TD
         C6 --> C7[Store Locally]
     end
     
-    subgraph "4. Community Flow"
+    subgraph "Community Flow"
         D1[Share Debate Log] --> D2[Anonymize Messages]
         D2 --> D3[Create Forum Post]
         D3 --> D4[Community Views]
@@ -240,29 +240,29 @@ graph TD
 ## 5. Use Case Diagram
 
 ```mermaid
-graph TD
-    subgraph "Liar Game Mobile Application"
-        UC1[Register Account]
-        UC2[Login]
-        UC3[Select Debate Topic]
-        UC4[Match with Opponent]
-        UC5[Send Messages in Real-time]
-        UC6[View Timer]
-        UC7[End Debate]
-        UC8[View Debate History]
-        UC9[Request AI Analysis]
-        UC10[View Analysis Results]
-        UC11[Create Forum Post]
-        UC12[Comment on Post]
-        UC13[Vote on Post]
-        UC14[View Profile]
-        UC15[View Statistics]
-        UC16[Export Debate Log]
-        UC17[Consent to Export]
-        UC18[Report Inappropriate Content]
+flowchart TD
+    subgraph LG["Liar Game Mobile Application"]
+        UC1["Register Account"]
+        UC2["Login"]
+        UC3["Select Debate Topic"]
+        UC4["Match with Opponent"]
+        UC5["Send Messages in Real-time"]
+        UC6["View Timer"]
+        UC7["End Debate"]
+        UC8["View Debate History"]
+        UC9["Request AI Analysis"]
+        UC10["View Analysis Results"]
+        UC11["Create Forum Post"]
+        UC12["Comment on Post"]
+        UC13["Vote on Post"]
+        UC14["View Profile"]
+        UC15["View Statistics"]
+        UC16["Export Debate Log"]
+        UC17["Consent to Export"]
+        UC18["Report Inappropriate Content"]
     end
     
-    User((User)) --> UC1
+    User([User]) --> UC1
     User --> UC2
     User --> UC3
     User --> UC4
@@ -297,34 +297,34 @@ sequenceDiagram
     
     User1->>App: Select Topic
     User1->>App: Join Queue
-    App->>Socket: emit('joinQueue')
+    App->>Socket: emit joinQueue
     
     User2->>App: Select Topic
     User2->>App: Join Queue
-    App->>Socket: emit('joinQueue')
+    App->>Socket: emit joinQueue
     
     Socket->>Engine: Match Found
     Engine->>Socket: Create Room
-    Socket->>App: emit('matchFound')
+    Socket->>App: emit matchFound
     App->>User1: Opponent Found
     App->>User2: Opponent Found
     
     User1->>App: Send Message
-    App->>Socket: emit('sendMessage')
+    App->>Socket: emit sendMessage
     Socket->>Engine: Store Message
     Engine->>DB: Save Message
-    Socket->>App: emit('newMessage')
+    Socket->>App: emit newMessage
     App->>User2: Display Message
     
     User2->>App: Send Reply
-    App->>Socket: emit('sendMessage')
+    App->>Socket: emit sendMessage
     Socket->>Engine: Store Message
     Engine->>DB: Save Message
-    Socket->>App: emit('newMessage')
+    Socket->>App: emit newMessage
     App->>User1: Display Reply
     
     Engine->>Socket: Timer End
-    Socket->>App: emit('timerEnd')
+    Socket->>App: emit timerEnd
     App->>User1: Debate Ended
     App->>User2: Debate Ended
     Engine->>DB: Save Transcript
@@ -438,7 +438,7 @@ graph TB
     end
     
     subgraph "AI Layer"
-        Neuro[NeuroBiber<br/>Python/Flask]
+        Neuro[NeuroBiber Python/Flask]
     end
     
     Screens --> Auth
@@ -466,8 +466,8 @@ graph TB
 ## 10. Database Schema
 
 ```mermaid
-graph TD
-    subgraph "Collections"
+graph TB
+    subgraph Collections
         Users[Users Collection]
         Debates[DebateHistory Collection]
         Posts[ForumPost Collection]
@@ -486,26 +486,6 @@ graph TD
     
     Posts -->"1 to many" Comments
 ```
-
----
-
-## How to View These Diagrams
-
-### On GitHub
-1. Push this file to your repository
-2. Navigate to `docs/diagrams.md`
-3. GitHub will automatically render the Mermaid diagrams
-
-### In VS Code
-1. Install "Mermaid Preview" extension
-2. Open `diagrams.md`
-3. Right-click → "Mermaid Preview"
-
-### In Mermaid Live Editor
-1. Go to https://mermaid.live/
-2. Copy any diagram code (without the ```mermaid tags)
-3. Paste in the editor
-4. Export as PNG/SVG
 
 ---
 
