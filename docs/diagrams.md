@@ -65,15 +65,15 @@ graph TB
 
 ```mermaid
 erDiagram
-    User --o{ DebateHistory : participates
-    User --o{ ForumPost : creates
-    User --o{ ForumComment : creates
-    User --o{ NeuroBiberReport : has
-    User --o{ UserStatistics : has
+    User ||--o{ DebateHistory : "participates in"
+    User ||--o{ ForumPost : "creates"
+    User ||--o{ ForumComment : "creates"
+    User ||--o{ NeuroBiberReport : "has"
+    User ||--o{ UserStatistics : "has"
     
-    DebateHistory --o{ ExportConsent : has
+    DebateHistory ||--o{ ExportConsent : "has"
     
-    ForumPost --o{ ForumComment : contains
+    ForumPost ||--o{ ForumComment : "contains"
     
     User {
         string _id PK
@@ -161,34 +161,33 @@ erDiagram
 
 ```mermaid
 graph LR
-    graph LR
-    subgraph "External Entities"
+    subgraph ExternalEntities["External Entities"]
         U[User]
     end
     
-    subgraph "System"
+    subgraph System["System"]
         APP[Liar Game Mobile Application]
     end
     
-    subgraph "External Systems"
+    subgraph ExternalSystems["External Systems"]
         DB[(MongoDB Database)]
         NB[NeuroBiber AI Service]
     end
     
-    U -->"1. Register/Login" APP
-    U -->"2. Select Topic" APP
-    U -->"3. Send Messages" APP
-    U -->"4. View Analysis" APP
-    U -->"5. Create Forum Post" APP
-    U -->"6. Comment/Vote" APP
+    U -->|"1. Register/Login"| APP
+    U -->|"2. Select Topic"| APP
+    U -->|"3. Send Messages"| APP
+    U -->|"4. View Analysis"| APP
+    U -->|"5. Create Forum Post"| APP
+    U -->|"6. Comment/Vote"| APP
     
-    APP -->"7. Request Analysis" NB
-    NB -->"8. Return Features" APP
+    APP -->|"7. Request Analysis"| NB
+    NB -->|"8. Return Features"| APP
     
-    APP -->"9. Store/Retrieve Data" DB
-    DB -->"10. Return Data" APP
+    APP -->|"9. Store/Retrieve Data"| DB
+    DB -->|"10. Return Data"| APP
     
-    APP -->"11. Display Results" U
+    APP -->|"11. Display Results"| U
 ```
 
 ---
@@ -483,8 +482,7 @@ graph TB
 
 ```mermaid
 graph TB
-    graph TB
-    subgraph Collections
+    subgraph Collections["Collections"]
         Users[Users Collection]
         Debates[DebateHistory Collection]
         Posts[ForumPost Collection]
@@ -493,14 +491,14 @@ graph TB
         Stats[UserStatistics Collection]
     end
     
-    Users -->"1 to many" Debates
-    Users -->"1 to many" Posts
-    Users -->"1 to many" Comments
-    Users -->"1 to many" Reports
-    Users -->"1 to 1" Stats
+    Users -->|"1 to many"| Debates
+    Users -->|"1 to many"| Posts
+    Users -->|"1 to many"| Comments
+    Users -->|"1 to many"| Reports
+    Users -->|"1 to 1"| Stats
     
-    Debates -->"1 to many" Posts
-    Posts -->"1 to many" Comments
+    Debates -->|"1 to many"| Posts
+    Posts -->|"1 to many"| Comments
 ```
 
 ---
