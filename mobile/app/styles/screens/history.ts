@@ -1,107 +1,110 @@
-// styles/screens/history.ts
 import { StyleSheet } from 'react-native';
 import { Colors } from '../colors';
 
 export const HistoryStyles = StyleSheet.create({
-  // ============================================================
-  // HISTORY SCREEN (history.tsx)
-  // ============================================================
-  
-  // ----- Container -----
   container: {
     flex: 1,
     backgroundColor: Colors.background,
-    paddingTop: 40,
-    paddingHorizontal: 16,
-    alignItems: 'center'
+    paddingTop: 60,
   },
-
-  loading: {
+  loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: Colors.background,
   },
-
   loadingText: {
-    color: Colors.text,
-    fontSize: 18,
-  },
-
-  // ----- List -----
-  list: {
-    paddingBottom: 20,
-    width: '100%',
-  },
-
-  empty: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: Colors.background,
-    padding: 20,
-  },
-
-  emptyText: {
+    marginTop: 12,
     color: Colors.textSecondary,
     fontSize: 16,
-    textAlign: 'center',
-    marginTop: 20,
   },
-
-  // ----- Card -----
+  header: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+    alignItems: 'center',
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: Colors.text,
+  },
+  listContent: {
+    padding: 16,
+    paddingBottom: 100,
+  },
+  emptyContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 40,
+  },
+  emptyIcon: {
+    fontSize: 48,
+    marginBottom: 16,
+  },
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: Colors.text,
+    marginBottom: 8,
+  },
+  emptyText: {
+    fontSize: 16,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+  },
   card: {
     backgroundColor: Colors.surface,
     borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    width: '100%',
+    padding: 14,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
-
-  cardTitle: {
-    color: Colors.text,
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  categoryTag: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 12,
+  },
+  categoryText: {
+    fontSize: 11,
+    fontWeight: '600',
+    textTransform: 'capitalize',
+  },
+  topicTitle: {
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '600',
+    color: Colors.text,
     marginBottom: 4,
   },
-
   cardMeta: {
-    color: Colors.textSecondary,
-    fontSize: 14,
-    marginBottom: 2,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-
+  cardMetaBottom: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginTop: 2,
+  },
+  participants: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+  },
   cardDate: {
+    fontSize: 12,
     color: Colors.textSecondary,
+  },
+  duration: {
     fontSize: 12,
-    marginTop: 4,
-  },
-
-  // ----- Export Button -----
-  exportBtn: {
-    marginTop: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    backgroundColor: Colors.primary + '33',
-    borderRadius: 6,
-    alignSelf: 'flex-start',
-  },
-
-  exportBtnText: {
-    color: Colors.primary,
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-
-  exportBtnDisabled: {
-    opacity: 0.5,
-  },
-
-  // ----- Typography -----
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: Colors.text,
-    marginBottom: 20,
+    color: Colors.textSecondary,
   },
 });

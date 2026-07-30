@@ -1,17 +1,19 @@
 // history.tsx
 import React, { useEffect, useState } from 'react';
-import { View, FlatList, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, FlatList, TouchableOpacity, ActivityIndicator, Alert, RefreshControl } from 'react-native';
 import { Text } from '../app/components/Text';
 import { apiRequest } from '../services/api';
 import { Colors, HistoryStyles } from './styles';
 import RibbonButton from './components/RibbonButton';
 import Sidebar from './components/Sidebar';
+import { getCategoryColor } from './utils/categoryColors';
 
 interface DebateHistory {
   roomId: string;
   topic: {
     id: string;
     title: string;
+    category?: string;
   };
   participants: {
     userId: string;
@@ -23,7 +25,7 @@ interface DebateHistory {
   exportRequested?: {
     requestedBy: string;
     requestedAt: string | null;
-    status: 'pending' | 'approved' | 'rejected' | 'expired';
+    status: 'pending' | 'approved' | 'rejected' | 'expired' | 'none';
   };
   exportedBy: string | null;
   exportedAt: string | null;
@@ -32,6 +34,7 @@ interface DebateHistory {
 export default function HistoryScreen({ navigation }: any) {
   const [history, setHistory] = useState<DebateHistory[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
@@ -41,97 +44,82 @@ export default function HistoryScreen({ navigation }: any) {
   const fetchHistory = async () => {
     try {
       const data = await apiRequest('/api/history', 'GET');
-      setHistory(data);
+      setHistory(data || []);
     } catch (error) {
       Alert.alert('Error', 'Failed to load history');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchHistory();
+  };
+
+  const formatDateTime = (dateString: string) => {
+    if (!dateString) return '';
+    try {
+      const date = new Date(dateString);
+      if (isNaN(date.getTime())) return '';
+      return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return '';
+    }
   };
 
   const formatDuration = (seconds: number) => {
+    if (!seconds || seconds < 0) return '0m';
     const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}m ${secs}s`;
+    return `${mins}m`;
   };
 
-  const handleExportRequest = async (roomId: string) => {
-    try {
-      await apiRequest(`/api/history/${roomId}/export-request`, 'POST');
-      Alert.alert('✅ Export Requested', 'The other participant has been notified.');
-      fetchHistory();
-    } catch (error: any) {
-      Alert.alert('Error', error.message || 'Failed to request export');
-    }
+  const renderItem = ({ item }: { item: DebateHistory }) => {
+    const categoryColor = getCategoryColor(item.topic?.category);
+
+    return (
+      <TouchableOpacity
+        style={HistoryStyles.card}
+        onPress={() => navigation.navigate('HistoryDetail', { roomId: item.roomId })}
+        activeOpacity={0.7}
+      >
+        <View style={HistoryStyles.cardHeader}>
+          <View style={[HistoryStyles.categoryTag, { backgroundColor: categoryColor + '33' }]}>
+            <Text style={[HistoryStyles.categoryText, { color: categoryColor }]}>
+              {item.topic?.category || 'General'}
+            </Text>
+          </View>
+          {item.exportedBy && (
+            <Text style={{ fontSize: 11, color: Colors.primary }}>📤 Exported</Text>
+          )}
+        </View>
+
+        <Text style={HistoryStyles.topicTitle} numberOfLines={1}>
+          {item.topic.title}
+        </Text>
+
+        <View style={HistoryStyles.cardMeta}>
+          <Text style={HistoryStyles.participants}>
+            {item.participants.map(p => p.username).join(', ')}
+          </Text>
+          <Text style={HistoryStyles.cardDate}>
+            {formatDateTime(item.startedAt)}
+          </Text>
+        </View>
+
+        <View style={HistoryStyles.cardMetaBottom}>
+          <Text style={HistoryStyles.duration}>
+            ⏱️ {formatDuration(item.duration)}
+          </Text>
+        </View>
+      </TouchableOpacity>
+    );
   };
-
-  const renderItem = ({ item }: { item: DebateHistory }) => (
-    <TouchableOpacity
-      style={HistoryStyles.card}
-      onPress={() => navigation.navigate('HistoryDetail', { roomId: item.roomId })}
-    >
-      <Text style={HistoryStyles.cardTitle}>{item.topic.title}</Text>
-      <Text style={HistoryStyles.cardMeta}>
-        Participants: {item.participants.map(p => p.username).join(', ')}
-      </Text>
-      <Text style={HistoryStyles.cardMeta}>
-        Duration: {formatDuration(item.duration)}
-      </Text>
-      <Text style={HistoryStyles.cardDate}>
-        {formatDate(item.startedAt)}
-      </Text>
-
-      {/* Export button - only if not exported yet */}
-      {!item.exportedBy && (
-        <TouchableOpacity
-          style={HistoryStyles.exportBtn}
-          onPress={() => handleExportRequest(item.roomId)}
-        >
-          <Text style={HistoryStyles.exportBtnText}>📤 Request Export</Text>
-        </TouchableOpacity>
-      )}
-
-      {/* Show export status if requested */}
-      {item.exportRequested?.status === 'pending' && (
-        <Text style={{ color: Colors.primary, fontSize: 12, marginTop: 6 }}>
-          ⏳ Export requested... waiting for approval
-        </Text>
-      )}
-
-      {item.exportRequested?.status === 'approved' && (
-        <Text style={{ color: Colors.success, fontSize: 12, marginTop: 6 }}>
-          ✅ Export approved! Go to Forum to share.
-        </Text>
-      )}
-
-      {item.exportRequested?.status === 'rejected' && (
-        <Text style={{ color: Colors.error, fontSize: 12, marginTop: 6 }}>
-          ❌ Export request was rejected.
-        </Text>
-      )}
-
-      {item.exportRequested?.status === 'expired' && (
-        <Text style={{ color: Colors.textSecondary, fontSize: 12, marginTop: 6 }}>
-          ⏰ Export request expired (2-hour window passed).
-        </Text>
-      )}
-
-      {item.exportedBy && (
-        <Text style={{ color: Colors.textSecondary, fontSize: 12, marginTop: 6 }}>
-          📤 Exported by {item.exportedBy} on {formatDate(item.exportedAt || '')}
-        </Text>
-      )}
-    </TouchableOpacity>
-  );
 
   if (loading) {
     return (
-      <View style={HistoryStyles.loading}>
+      <View style={HistoryStyles.loadingContainer}>
         <ActivityIndicator size="large" color={Colors.primary} />
         <Text style={HistoryStyles.loadingText}>Loading history...</Text>
       </View>
@@ -141,19 +129,29 @@ export default function HistoryScreen({ navigation }: any) {
   return (
     <View style={HistoryStyles.container}>
       <RibbonButton onPress={() => setSidebarOpen(true)} />
-      <Text style={HistoryStyles.title}>History</Text>
+
+      <View style={HistoryStyles.header}>
+        <Text style={HistoryStyles.title}>📜 Debate History</Text>
+      </View>
 
       {history.length === 0 ? (
-        <View style={HistoryStyles.empty}>
-          <Text style={HistoryStyles.emptyText}>No debates yet</Text>
+        <View style={HistoryStyles.emptyContainer}>
+          <Text style={HistoryStyles.emptyIcon}>🎯</Text>
+          <Text style={HistoryStyles.emptyTitle}>No Debates Yet</Text>
+          <Text style={HistoryStyles.emptyText}>
+            Start a debate to see your history here.
+          </Text>
         </View>
       ) : (
         <FlatList
           data={history}
           renderItem={renderItem}
           keyExtractor={(item) => item.roomId}
-          contentContainerStyle={HistoryStyles.list}
+          contentContainerStyle={HistoryStyles.listContent}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
         />
       )}
 
