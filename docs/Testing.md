@@ -279,8 +279,8 @@
 
 | Bug ID | Description | Severity | tatus | Target |
 |--------|-------------|----------|-------|--------|
-| BUG-008 | Seeded debate messages not howing in View Log | Low | 🔄 Open | print 6 |
-| BUG-009 | Profile statistics screen eeds charts | Low | 🔄 Open | Sprint 6 |
+| BUG-008 | Seeded debate messages not showing in View Log | Low | 🔄 Open | print 6 |
+| BUG-009 | Profile statistics screen seeds charts | Low | 🔄 Open | Sprint 6 |
 
 ---
 
