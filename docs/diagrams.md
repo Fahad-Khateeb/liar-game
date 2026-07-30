@@ -65,15 +65,15 @@ graph TB
 
 ```mermaid
 erDiagram
-    User --o{ DebateHistory : "participates in"
-    User --o{ ForumPost : "creates"
-    User --o{ ForumComment : "creates"
-    User --o{ NeuroBiberReport : "has"
-    User --o{ UserStatistics : "has"
+    User --o{ DebateHistory : participates
+    User --o{ ForumPost : creates
+    User --o{ ForumComment : creates
+    User --o{ NeuroBiberReport : has
+    User --o{ UserStatistics : has
     
-    DebateHistory --o{ ExportConsent : "has"
+    DebateHistory --o{ ExportConsent : has
     
-    ForumPost --o{ ForumComment : "contains"
+    ForumPost --o{ ForumComment : contains
     
     User {
         string _id PK
@@ -161,6 +161,7 @@ erDiagram
 
 ```mermaid
 graph LR
+    graph LR
     subgraph "External Entities"
         U[User]
     end
@@ -195,91 +196,106 @@ graph LR
 ## 4. Data Flow Diagram - Level 1
 
 ```mermaid
-graph TB
-    subgraph "Authentication Flow"
-        A1[User Input] --> A2[Login/Register]
-        A2 --> A3[Validate Credentials]
-        A3 --> A4[Generate JWT]
-        A4 --> A5[Store Token Locally]
-        A5 --> A6[Access Granted]
+graph LR
+    subgraph Auth[Authentication]
+        A1[User Input] --> A2[Login] --> A3[JWT] --> A4[Access]
     end
     
-    subgraph "Debate Flow"
-        B1[Select Topic] --> B2[Join Matchmaking Queue]
-        B2 --> B3[Find Opponent]
-        B3 --> B4[Create Room]
-        B4 --> B5[Start Timer]
-        B5 --> B6[Exchange Messages]
-        B6 --> B7[Timer Ends]
-        B7 --> B8[Save Transcript]
-        B8 --> B9[End Debate]
+    subgraph Debate[Debate Flow]
+        B1[Select Topic] --> B2[Match] --> B3[Room] --> B4[Timer] --> B5[Messages] --> B6[Save]
     end
     
-    subgraph "Analysis Flow"
-        C1[Request Analysis] --> C2[Extract User Messages]
-        C2 --> C3[Call NeuroBiber API]
-        C3 --> C4[Generate Features]
-        C4 --> C5[Save Report to DB]
-        C5 --> C6[Display Results]
-        C6 --> C7[Store Locally]
+    subgraph Analysis[Analysis Flow]
+        C1[Request] --> C2[Extract] --> C3[NeuroBiber] --> C4[Features] --> C5[Display]
     end
     
-    subgraph "Community Flow"
-        D1[Share Debate Log] --> D2[Anonymize Messages]
-        D2 --> D3[Create Forum Post]
-        D3 --> D4[Community Views]
-        D4 --> D5[Comment/Reply]
-        D4 --> D6[Upvote/Downvote]
-        D5 --> D7[Notification]
-        D6 --> D7
+    subgraph Community[Community Flow]
+        D1[Share Log] --> D2[Anonymize] --> D3[Post] --> D4[Feedback] --> D5[Vote/Comment]
     end
 ```
 
 ---
 
-## 5. Use Case Diagram
+## 5. Use Case Diagrams
+
+### 5.1 Authentication & Profile Use Cases
 
 ```mermaid
-flowchart TD
-    subgraph LG["Liar Game Mobile Application"]
-        UC1["Register Account"]
-        UC2["Login"]
-        UC3["Select Debate Topic"]
-        UC4["Match with Opponent"]
-        UC5["Send Messages in Real-time"]
-        UC6["View Timer"]
-        UC7["End Debate"]
-        UC8["View Debate History"]
-        UC9["Request AI Analysis"]
-        UC10["View Analysis Results"]
-        UC11["Create Forum Post"]
-        UC12["Comment on Post"]
-        UC13["Vote on Post"]
-        UC14["View Profile"]
-        UC15["View Statistics"]
-        UC16["Export Debate Log"]
-        UC17["Consent to Export"]
-        UC18["Report Inappropriate Content"]
+flowchart LR
+    User((User))
+    
+    subgraph Auth["Authentication & Profile"]
+        A1[Register Account]
+        A2[Login]
+        A3[View Profile]
+        A4[View Statistics]
     end
     
-    User([User]) --> UC1
-    User --> UC2
-    User --> UC3
-    User --> UC4
-    User --> UC5
-    User --> UC6
-    User --> UC7
-    User --> UC8
-    User --> UC9
-    User --> UC10
-    User --> UC11
-    User --> UC12
-    User --> UC13
-    User --> UC14
-    User --> UC15
-    User --> UC16
-    User --> UC17
-    User --> UC18
+    User --> A1
+    User --> A2
+    User --> A3
+    User --> A4
+```
+
+### 5.2 Debate & Matchmaking Use Cases
+
+```mermaid
+flowchart LR
+    User((User))
+    
+    subgraph Debate["Debate & Matchmaking"]
+        D1[Select Topic]
+        D2[Match Opponent]
+        D3[Send Messages]
+        D4[View Timer]
+        D5[End Debate]
+        D6[View History]
+        D7[Export Log]
+        D8[Consent to Export]
+    end
+    
+    User --> D1
+    User --> D2
+    User --> D3
+    User --> D4
+    User --> D5
+    User --> D6
+    User --> D7
+    User --> D8
+```
+
+### 5.3 AI Analysis Use Cases
+
+```mermaid
+flowchart LR
+    User((User))
+    
+    subgraph Analysis["AI Analysis"]
+        I1[Request AI Analysis]
+        I2[View Analysis Results]
+    end
+    
+    User --> I1
+    User --> I2
+```
+
+### 5.4 Community Forum Use Cases
+
+```mermaid
+flowchart LR
+    User((User))
+    
+    subgraph Forum["Community Forum"]
+        F1[Create Forum Post]
+        F2[Comment on Post]
+        F3[Vote on Post]
+        F4[Report Content]
+    end
+    
+    User --> F1
+    User --> F2
+    User --> F3
+    User --> F4
 ```
 
 ---
@@ -467,6 +483,7 @@ graph TB
 
 ```mermaid
 graph TB
+    graph TB
     subgraph Collections
         Users[Users Collection]
         Debates[DebateHistory Collection]
@@ -483,7 +500,6 @@ graph TB
     Users -->"1 to 1" Stats
     
     Debates -->"1 to many" Posts
-    
     Posts -->"1 to many" Comments
 ```
 
