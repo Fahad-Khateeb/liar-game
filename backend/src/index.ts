@@ -11,6 +11,7 @@ import topicRoutes from './routes/topicRoutes';
 import historyRoutes from './routes/historyRoutes';
 import DebateHistory from './models/DebateHistory';
 import forumRoutes from './routes/forumRoutes';
+import analysisRoutes from './routes/analysisRoutes'; 
 
 const app = express();
 const server = http.createServer(app);
@@ -36,6 +37,7 @@ app.use('/api/topics', topicRoutes);
 app.use('/api/history', historyRoutes);
 app.use('/api/forum', forumRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api', analysisRoutes); 
 
 // Health check
 app.get('/health', (req, res) => {
@@ -73,7 +75,7 @@ let matchmakingQueue: QueuedUser[] = [];
 // ============ Room Data Map ============
 interface RoomData {
   users: Set<string>;
-  participants: { userId: string; username: string; role: string }[];
+  participants: { userId: string; username: string }[];
   messages: any[];
   topic: { id: string; title: string; duration: number; category: string };
   timer: NodeJS.Timeout | null;
@@ -119,7 +121,6 @@ async function saveDebateHistory(roomId: string, room: RoomData) {
       participants: room.participants.map((p) => ({
         userId: p.userId,
         username: p.username,
-        role: p.role || 'listener'
       })),
       messages: room.messages.map((m) => ({
         userId: m.userId,
@@ -358,7 +359,6 @@ io.on('connection', (socket) => {
       room.participants.push({
         userId,
         username,
-        role: room.participants.length === 0 ? 'persuader' : 'listener'
       });
     }
     
