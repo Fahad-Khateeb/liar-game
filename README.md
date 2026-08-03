@@ -69,59 +69,75 @@ Liar Game is a mobile platform where users engage in anonymous 1-on-1 debates to
 ## 📁 Project Structure
 
 ```
-liar-game/
-├── backend/
-│   ├── src/
-│   │   ├── config/
+liar-game
+├── README.md
+├── backend
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── scripts
+│   │   └── generateDebateLogs.ts
+│   ├── src
+│   │   ├── config
 │   │   │   └── index.ts
-│   │   ├── controllers/
+│   │   ├── controllers
+│   │   │   ├── analysisController.ts
 │   │   │   └── authController.ts
-│   │   ├── middleware/
+│   │   ├── index.ts
+│   │   ├── middleware
 │   │   │   └── auth.ts
-│   │   ├── models/
+│   │   ├── models
+│   │   │   ├── Analysis.ts
 │   │   │   ├── DebateHistory.ts
 │   │   │   ├── ForumComment.ts
 │   │   │   ├── ForumPost.ts
+│   │   │   ├── NeuroBiberReport.ts
 │   │   │   ├── Topic.ts
 │   │   │   ├── User.ts
+│   │   │   ├── UserStatistics.ts
 │   │   │   └── Vote.ts
-│   │   ├── routes/
-│   │   │   ├── authRoutes.ts
-│   │   │   ├── forumRoutes.ts
-│   │   │   ├── historyRoutes.ts
-│   │   │   ├── topicRoutes.ts
-│   │   │   └── userRoutes.ts
-│   │   └── index.ts
-│   ├── package.json
+│   │   └── routes
+│   │       ├── analysisRoutes.ts
+│   │       ├── authRoutes.ts
+│   │       ├── forumRoutes.ts
+│   │       ├── historyRoutes.ts
+│   │       ├── topicRoutes.ts
+│   │       └── userRoutes.ts
 │   └── tsconfig.json
-├── mobile/
-│   ├── app/
-│   │   ├── components/
+├── docs
+│   ├── Testing.md
+│   └── diagrams.md
+├── mobile
+│   ├── App.tsx
+│   ├── app
+│   ├── app.json
+│   │   ├── analysis.tsx
+│   │   ├── components
 │   │   │   ├── ClickableUsername.tsx
 │   │   │   ├── NotificationManager.tsx
 │   │   │   ├── OngoingDebateRibbon.tsx
 │   │   │   ├── RibbonButton.tsx
 │   │   │   ├── Sidebar.tsx
 │   │   │   └── Text.tsx
-│   │   ├── context/
+│   │   ├── context
 │   │   │   ├── AuthContext.tsx
 │   │   │   └── DebateContext.tsx
-│   │   ├── screens/
-│   │   │   ├── createForumPost.tsx
-│   │   │   ├── debate.tsx
-│   │   │   ├── durationPicker.tsx
-│   │   │   ├── forum.tsx
-│   │   │   ├── forumPost.tsx
-│   │   │   ├── history.tsx
-│   │   │   ├── historyDetail.tsx
-│   │   │   ├── index.tsx
-│   │   │   ├── login.tsx
-│   │   │   ├── matchmaking.tsx
-│   │   │   ├── profile.tsx
-│   │   │   ├── register.tsx
-│   │   │   └── topics.tsx
-│   │   ├── styles/
-│   │   │   ├── screens/
+│   │   ├── createForumPost.tsx
+│   │   ├── debate.tsx
+│   │   ├── durationPicker.tsx
+│   │   ├── forum.tsx
+│   │   ├── forumPost.tsx
+│   │   ├── history.tsx
+│   │   ├── historyDetail.tsx
+│   │   ├── index.tsx
+│   │   ├── login.tsx
+│   │   ├── matchmaking.tsx
+│   │   ├── profile.tsx
+│   │   ├── register.tsx
+│   │   ├── styles
+│   │   │   ├── colors.ts
+│   │   │   ├── index.ts
+│   │   │   ├── screens
+│   │   │   │   ├── analysis.ts
 │   │   │   │   ├── auth.ts
 │   │   │   │   ├── createPost.ts
 │   │   │   │   ├── debate.ts
@@ -133,27 +149,29 @@ liar-game/
 │   │   │   │   ├── matchmaking.ts
 │   │   │   │   ├── profile.ts
 │   │   │   │   └── topics.ts
-│   │   │   ├── colors.ts
-│   │   │   └── index.ts
-│   │   └── utils/
+│   │   │   └── sidebar.ts
+│   │   ├── topics.tsx
+│   │   └── utils
 │   │       └── categoryColors.ts
-│   ├── services/
-│   │   ├── api.ts
-│   │   └── localStorage.ts
-│   ├── assets/
+│   ├── assets
 │   │   ├── android-icon-background.png
 │   │   ├── android-icon-foreground.png
 │   │   ├── android-icon-monochrome.png
 │   │   ├── favicon.png
 │   │   ├── icon.png
 │   │   └── splash-icon.png
-│   ├── app.json
 │   ├── babel.config.js
+│   ├── eas.json
 │   ├── index.ts
+│   ├── package-lock.json
 │   ├── package.json
+│   ├── services
+│   │   ├── api.ts
+│   │   └── localStorage.ts
 │   └── tsconfig.json
-├── .gitignore
-└── README.md
+└── neurobiber
+    ├── app.py
+    └── requirements.txt
 ```
 
 ---
@@ -262,7 +280,7 @@ University of Greater Manchester
 
 ## 🔜 Upcoming Features
 
-- [ ] Complete NeuroBiber integration for linguistic analysis
+- [☑] Complete NeuroBiber integration for linguistic analysis~~ ✅ DONE
 - [ ] Enhanced matchmaking with skill-based pairing
 - [ ] Push notifications for export requests
 - [ ] User badges and achievements
