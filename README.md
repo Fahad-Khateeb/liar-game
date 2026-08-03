@@ -1,12 +1,12 @@
 # 🎭 Liar Game
 
-A mobile application for training critical thinking and communication skills through structured real-time debates with AI-driven linguistic analysis.
+A mobile application for training critical thinking and communication skills through tructured real-time debates with AI-driven linguistic analysis.
 
 ---
 
 ## 📱 Overview
 
-Liar Game is a mobile platform where users engage in anonymous 1-on-1 debates to practice critical thinking, persuasion, and emotional awareness. The app combines real-time chat with AI-powered linguistic analysis to provide users with "rough signals" about their communication patterns, complemented by a community forum for peer feedback and reflection.
+Liar Game is a mobile platform where users engage in anonymous 1-on-1 debates to practice ritical thinking, persuasion, and emotional awareness. The app combines real-time chat with I-powered linguistic analysis to provide users with "rough signals" about their communication atterns, complemented by a community forum for peer feedback and reflection.
 
 ---
 
@@ -14,41 +14,41 @@ Liar Game is a mobile platform where users engage in anonymous 1-on-1 debates to
 
 ### 🔥 Core Features
 
- Feature  Description 
-----------------------
- **Real-time Debates**  Anonymous matchmaking with live chat and typing indicators 
- **Configurable Timer**  Selectable debate durations (10m, 15m, 30m, 1hr, 2hr) 
- **Debate History**  View past debates with full transcripts 
- **Local Storage**  Debate logs saved locally for privacy and offline access 
- **Ongoing Debate Ribbon**  Floating indicator to return to active debates from any screen 
- **Debate Context**  Messages persist when navigating away from debates 
+| Feature | Description |
+|--------|-------------|
+| Real-time Debates | Anonymous matchmaking with live chat and typing indicators |
+| Configurable Timer | Selectable debate durations (10m, 15m, 30m, 1hr, 2hr) |
+| Debate History | View past debates with full transcripts |
+| Local Storage | Debate logs saved locally for privacy and offline access |
+| Ongoing Debate Ribbon | Floating indicator to return to active debates from any screen |
+| Debate Context | Messages persist when navigating away from debates |
 
 ### 💬 Community Forum
 
- Feature  Description 
-----------------------
- **Post Types**  General discussions, debate logs, and challenge modes 
- **Threaded Comments**  Reddit-style nested replies with collapsible threads 
- **Voting System**  Up/down voting with toggle functionality 
- **Post Management**  Edit and delete your own posts 
- **User Profiles**  Click on usernames to view user profiles 
- **Category Tags**  Color-coded tags for debate topics (Social, Ethical, Technological, Cultural, Political) 
+| Feature | Description |
+|--------|-------------|
+| Post Types | General discussions, debate logs, and challenge modes |
+| Threaded Comments | Reddit-style nested replies with collapsible threads |
+| Voting System | Up/down voting with toggle functionality |
+| Post Management | Edit and delete your own posts |
+| User Profiles | Click on usernames to view user profiles |
+| Category Tags | Color-coded tags for debate topics (Social, Ethical, Technological, ultural, Political) |
 
 ### 🔐 Authentication & Security
 
- Feature  Description 
-----------------------
- **JWT Authentication**  Secure token-based authentication 
- **User Profiles**  View other users' profiles from forum and debate logs 
- **Export Consent Flow**  48-hour auto-approve for debate exports 
+| Feature | Description |
+|--------|-------------|
+| JWT Authentication | Secure token-based authentication |
+| User Profiles | View other users' profiles from forum and debate logs |
+| Export Consent Flow | 48-hour auto-approve for debate exports |
 
-### 🧠 AI Linguistic Analysis (Coming Soon)
+### 🧠 AI Linguistic Analysis
 
- Feature  Description 
-----------------------
- **NeuroBiber Integration**  Fast and interpretable stylistic feature extraction 
- **Communication Patterns**  Real-time analysis of argumentation style 
- **Rough Signals**  Non-judgmental feedback on communication habits 
+| Feature | Description |
+|--------|-------------|
+| NeuroBiber Integration | Fast and interpretable stylistic feature extraction |
+| Communication Patterns | Real-time analysis of argumentation style |
+| Rough Signals | Non-judgmental feedback on communication habits |
 
 ---
 
