@@ -1,48 +1,61 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
+import torch
+import numpy as np
+from transformers import AutoTokenizer, AutoModelForSequenceClassification
 import os
-from dotenv import load_dotenv
-import json
 import re
-from collections import Counter
-import math
+from dotenv import load_dotenv
 
-# Load environment variables
 load_dotenv()
 
 app = Flask(__name__)
 CORS(app)
 
 # ============================================
-# PLACEHOLDER NEUROBIBER ANALYZER
-# Will be replaced with actual NeuroBiber
+# REAL NEUROBIBER MODEL
 # ============================================
 
+# Load the real Neurobiber model from Hugging Face
+MODEL_NAME = "Blablablab/neurobiber"
+print(f"🧠 Loading NeuroBiber model from {MODEL_NAME}...")
+tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+model = AutoModelForSequenceClassification.from_pretrained(MODEL_NAME)
+print("✅ NeuroBiber model loaded successfully!")
+
+# 96 Feature names from Biber's MDA framework
+FEATURE_NAMES = [
+    'BIN_QUAN', 'BIN_QUPR', 'BIN_AMP', 'BIN_PASS', 'BIN_XX0', 'BIN_JJ', 'BIN_BEMA', 'BIN_CAUS',
+    'BIN_CONC', 'BIN_COND', 'BIN_CONJ', 'BIN_CONT', 'BIN_DPAR', 'BIN_DWNT', 'BIN_EX', 'BIN_FPP1',
+    'BIN_GER', 'BIN_RB', 'BIN_PIN', 'BIN_INPR', 'BIN_TO', 'BIN_NEMD', 'BIN_OSUB', 'BIN_PASTP',
+    'BIN_VBD', 'BIN_PHC', 'BIN_PIRE', 'BIN_PLACE', 'BIN_POMD', 'BIN_PRMD', 'BIN_WZPRES', 'BIN_VPRT',
+    'BIN_PRIV', 'BIN_PIT', 'BIN_PUBV', 'BIN_SPP2', 'BIN_SMP', 'BIN_SERE', 'BIN_STPR', 'BIN_SUAV',
+    'BIN_SYNE', 'BIN_TPP3', 'BIN_TIME', 'BIN_NOMZ', 'BIN_BYPA', 'BIN_PRED', 'BIN_TOBJ', 'BIN_TSUB',
+    'BIN_THVC', 'BIN_NN', 'BIN_DEMP', 'BIN_DEMO', 'BIN_WHQU', 'BIN_EMPH', 'BIN_HDG', 'BIN_WZPAST',
+    'BIN_THAC', 'BIN_PEAS', 'BIN_ANDC', 'BIN_PRESP', 'BIN_PROD', 'BIN_SPAU', 'BIN_SPIN', 'BIN_THATD',
+    'BIN_WHOBJ', 'BIN_WHSUB', 'BIN_WHCL', 'BIN_ART', 'BIN_AUXB', 'BIN_CAP', 'BIN_SCONJ', 'BIN_CCONJ',
+    'BIN_DET', 'BIN_EMOJ', 'BIN_EMOT', 'BIN_EXCL', 'BIN_HASH', 'BIN_INF', 'BIN_UH', 'BIN_NUM',
+    'BIN_LAUGH', 'BIN_PRP', 'BIN_PREP', 'BIN_NNP', 'BIN_QUES', 'BIN_QUOT', 'BIN_AT', 'BIN_SBJP',
+    'BIN_URL', 'BIN_WH', 'BIN_INDA', 'BIN_ACCU', 'BIN_PGAS', 'BIN_CMADJ', 'BIN_SPADJ', 'BIN_X'
+]
+
 class NeuroBiberAnalyzer:
-    """Placeholder NeuroBiber analyzer"""
+    """Real NeuroBiber analyzer using Hugging Face model"""
     
     def __init__(self):
-        self.feature_names = [
-            'first_person_pronoun', 'second_person_pronoun', 'third_person_pronoun',
-            'past_tense', 'present_tense', 'future_tense',
-            'modal_verb', 'infinitive', 'gerund',
-            'passive_voice', 'agentless_passive',
-            'that_clause', 'wh_clause',
-            'coordination', 'subordination',
-            'hedges', 'emphatics', 'certainty',
-            'vocabulary_richness', 'lexical_density'
-        ]
+        self.tokenizer = tokenizer
+        self.model = model
+        self.feature_names = FEATURE_NAMES
     
     def analyze(self, messages: list) -> dict:
-        """Analyze messages and return features"""
+        """Analyze messages using the real NeuroBiber model"""
         # Combine all messages into one text
         text = " ".join([msg.get('text', '') for msg in messages if msg.get('text')])
         
         if not text:
             return self._empty_features()
         
-        # Simple placeholder analysis
-        # In production, this would call the actual NeuroBiber model
+        # Use the real NeuroBiber model
         features = self._extract_features(text)
         
         # Generate summary
@@ -55,83 +68,105 @@ class NeuroBiberAnalyzer:
         }
     
     def _extract_features(self, text: str) -> dict:
-        """Extract simple features as placeholder"""
-        words = re.findall(r'\b\w+\b', text.lower())
-        word_count = len(words)
+        """Extract 96 features using the real NeuroBiber model"""
+        # Tokenize and predict
+        inputs = self.tokenizer(text, return_tensors="pt", truncation=True, max_length=512)
         
-        if word_count == 0:
-            return self._empty_features()
+        with torch.no_grad():
+            outputs = self.model(**inputs)
         
-        # Simple feature extraction
-        features = {
-            'first_person_pronoun': len(re.findall(r'\b(i|me|my|mine|myself)\b', text.lower())),
-            'second_person_pronoun': len(re.findall(r'\b(you|your|yours|yourself)\b', text.lower())),
-            'third_person_pronoun': len(re.findall(r'\b(he|she|it|they|them|their)\b', text.lower())),
-            'past_tense': len(re.findall(r'\b(\w+ed|\bwas\b|\bwere\b|\bhad\b)\b', text.lower())),
-            'present_tense': len(re.findall(r'\b(is|am|are|have|has|do|does)\b', text.lower())),
-            'modal_verb': len(re.findall(r'\b(can|could|will|would|shall|should|may|might|must)\b', text.lower())),
-            'infinitive': len(re.findall(r'\bto\s+\w+\b', text.lower())),
-            'passive_voice': len(re.findall(r'\b(was|were|been|being)\s+\w+ed\b', text.lower())),
-            'that_clause': len(re.findall(r'\bthat\b', text.lower())),
-            'wh_clause': len(re.findall(r'\b(what|when|where|why|how|who|whom)\b', text.lower())),
-            'coordination': len(re.findall(r'\b(and|or|but)\b', text.lower())),
-            'hedges': len(re.findall(r'\b(maybe|perhaps|possibly|probably|might|could)\b', text.lower())),
-            'emphatics': len(re.findall(r'\b(very|really|absolutely|definitely|certainly)\b', text.lower())),
-            'vocabulary_richness': len(set(words)) / max(len(words), 1),
-            'lexical_density': len([w for w in words if len(w) > 4]) / max(len(words), 1)
-        }
+        # Get feature predictions (96 features)
+        feature_values = outputs.logits.detach().numpy()[0]
         
-        # Normalize features (0-1 scale)
-        for key in features:
-            features[key] = min(features[key] / max(word_count, 1) * 10, 1.0)
+        # Map to feature names
+        features = {name: float(feature_values[i]) for i, name in enumerate(self.feature_names)}
         
         return features
     
     def _generate_summary(self, features: dict, text: str) -> dict:
         """Generate summary based on features"""
-        # Determine style
+        # Map NeuroBiber features to style categories
+        # These mappings are based on Biber's MDA framework interpretation
+        
+        # Persuasive: Emphatics, first person, certainty
+        persuasive_score = (
+            features.get('BIN_EMPH', 0) * 0.4 +
+            features.get('BIN_FPP1', 0) * 0.3 +
+            features.get('BIN_QUPR', 0) * 0.3
+        )
+        
+        # Exploratory: WH-questions, hedges, conditional
+        exploratory_score = (
+            features.get('BIN_WHQU', 0) * 0.4 +
+            features.get('BIN_DWNT', 0) * 0.3 +
+            features.get('BIN_COND', 0) * 0.3
+        )
+        
+        # Collaborative: Second person, coordination, inclusive
+        collaborative_score = (
+            features.get('BIN_SPP2', 0) * 0.4 +
+            features.get('BIN_ANDC', 0) * 0.3 +
+            features.get('BIN_CONJ', 0) * 0.3
+        )
+        
+        # Defensive: Passive voice, third person, nominalizations
+        defensive_score = (
+            features.get('BIN_PASS', 0) * 0.4 +
+            features.get('BIN_TPP3', 0) * 0.3 +
+            features.get('BIN_NOMZ', 0) * 0.3
+        )
+        
         styles = {
-            'persuasive': features.get('emphatics', 0) + features.get('first_person_pronoun', 0) * 0.5,
-            'exploratory': features.get('wh_clause', 0) + features.get('hedges', 0) * 0.8,
-            'collaborative': features.get('second_person_pronoun', 0) + features.get('coordination', 0) * 0.3,
-            'defensive': features.get('third_person_pronoun', 0) + features.get('passive_voice', 0) * 0.5
+            'persuasive': persuasive_score,
+            'exploratory': exploratory_score,
+            'collaborative': collaborative_score,
+            'defensive': defensive_score
         }
         
         dominant_style = max(styles, key=styles.get)
-        confidence = styles[dominant_style] / sum(styles.values()) if sum(styles.values()) > 0 else 0.5
+        confidence = styles[dominant_style] / (sum(styles.values()) + 0.001)
+        confidence = min(confidence, 0.99)  # Cap at 0.99
         
-        # Generate insights
+        # Generate insights based on key features
         strengths = []
         improvements = []
         
-        if features.get('vocabulary_richness', 0) > 0.6:
+        # Vocabulary richness (from lexicon features)
+        vocab_score = features.get('BIN_NN', 0) + features.get('BIN_JJ', 0) * 0.5
+        if vocab_score > 0.5:
             strengths.append("Rich vocabulary usage")
         else:
             improvements.append("Expand vocabulary range")
         
-        if features.get('second_person_pronoun', 0) > 0.3:
+        # Engagement with others
+        engagement = features.get('BIN_SPP2', 0) + features.get('BIN_QUES', 0) * 0.5
+        if engagement > 0.4:
             strengths.append("Good engagement with others")
         else:
             improvements.append("Engage more with your conversation partner")
         
-        if features.get('exploratory', 0) > 0.3:
+        # Exploratory approach
+        exploratory = features.get('BIN_WHQU', 0) + features.get('BIN_WH', 0) * 0.5
+        if exploratory > 0.3:
             strengths.append("Exploratory and curious approach")
         else:
             improvements.append("Try asking more exploratory questions")
+        
+        # Emotional tone
+        if features.get('BIN_EMOT', 0) > 0.5:
+            emotional_tone = "emotional"
+        elif features.get('BIN_EMPH', 0) > 0.4:
+            emotional_tone = "confident"
+        elif features.get('BIN_DWNT', 0) > 0.3:
+            emotional_tone = "cautious"
+        else:
+            emotional_tone = "neutral"
         
         # Ensure we have at least one strength and one improvement
         if len(strengths) == 0:
             strengths.append("Good communication effort")
         if len(improvements) == 0:
             improvements.append("Continue practicing active listening")
-        
-        # Determine emotional tone
-        if features.get('emphatics', 0) > 0.4:
-            emotional_tone = "confident"
-        elif features.get('hedges', 0) > 0.3:
-            emotional_tone = "cautious"
-        else:
-            emotional_tone = "neutral"
         
         return {
             'style': dominant_style,
@@ -182,7 +217,7 @@ def analyze():
                 'message': 'No messages to analyze'
             }), 400
         
-        # Run analysis
+        # Run analysis using the real NeuroBiber
         result = analyzer.analyze(messages)
         
         return jsonify({
@@ -195,6 +230,7 @@ def analyze():
         })
         
     except Exception as e:
+        print(f"❌ Error in analyze: {str(e)}")
         return jsonify({
             'status': 'failed',
             'error': str(e)
