@@ -264,17 +264,17 @@ University of Greater Manchester
 
 ## 📌 Status
 
- Aspect  Status 
-----------------
- **Development**  🟢 Active 
- **Expo SDK**  56.0.0 
- **Backend**  🟢 Running 
- **Mobile App**  🟢 Functional 
- **Authentication**  🟢 Complete 
- **Debate Engine**  🟢 Complete 
- **Community Forum**  🟢 Complete 
- **User Profiles**  🟢 Complete 
- **NeuroBiber AI**  🟡 Planned 
+| Aspect | Status |
+|--------|--------|
+| Development | 🟢 Active |
+| Expo SDK | 56.0.0 |
+| Backend | 🟢 Running |
+| Mobile App | 🟢 Functional |
+| Authentication | 🟢 Complete |
+| Debate Engine | 🟢 Complete |
+| Community Forum | 🟢 Complete |
+| User Profiles | 🟢 Complete |
+| NeuroBiber AI | 🟢 Complete |
 
 ---
 
