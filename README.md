@@ -280,7 +280,7 @@ University of Greater Manchester
 
 ## 🔜 Upcoming Features
 
-- ☑ Complete NeuroBiber integration for linguistic analysis~~ ✅ DONE
+- [x] Complete NeuroBiber integration for linguistic analysis
 - [ ] Enhanced matchmaking with skill-based pairing
 - [ ] Push notifications for export requests
 - [ ] User badges and achievements
