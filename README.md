@@ -235,10 +235,12 @@ University of Greater Manchester
 
 ## 🙏 Acknowledgements
 
-- [NeuroBiber](https://arxiv.org/abs/2502.18590) – Fast and Interpretable Stylistic Feature Extraction
-- [Expo](https://expo.dev/) – React Native development framework
-- [Socket.io](https://socket.io/) – Real-time bidirectional communication
-- [MongoDB Atlas](https://www.mongodb.com/atlas) – Cloud database service
+- [NeuroBiber](https://arxiv.org/abs/2502.18590) – Fast and Interpretable Stylistic Feature Extraction. The transformer-based model used for rapid, 96-feature linguistic style profiling.
+- [BiberPlus](https://github.com/davidjurgens/biberplus) – The pure Python toolkit that defines the 96 Biber-style linguistic features and provides the rule-based tagging framework that Neurobiber was trained to replicate.
+- [NeuroBiber Model](https://huggingface.co/Blablablab/neurobiber) – The fine-tuned RoBERTa model (hosted on Hugging Face) that predicts the 96 features in a single forward pass, enabling fast and interpretable analysis.
+- [Expo](https://expo.dev/) – React Native development framework used for building the cross-platform mobile application.
+- [Socket.io](https://socket.io/) – Real-time bidirectional communication library enabling live debate messaging.
+- [MongoDB Atlas](https://www.mongodb.com/atlas) – Cloud database service for storing user data, debate history, forum posts, and analysis reports.
 
 ---
 
