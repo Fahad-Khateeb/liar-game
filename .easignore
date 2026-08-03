@@ -1,0 +1,62 @@
+# Node dependencies (EAS installs fresh)
+node_modules/
+mobile/node_modules/
+backend/node_modules/
+
+# Native build artifacts
+android/
+ios/
+mobile/android/
+mobile/ios/
+
+# Expo cache
+.expo/
+mobile/.expo/
+
+# Backend and Neurobiber (not part of mobile app)
+backend/
+neurobiber/
+.venv/
+
+# Environment files
+.env
+.env.local
+mobile/.env
+backend/.env
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Logs
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+*.tmp
+
+# Build outputs
+dist/
+build/
+*.apk
+*.ipa
+*.aab
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# EAS files
+.eas/
