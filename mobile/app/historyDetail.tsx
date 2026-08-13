@@ -1,4 +1,4 @@
-// historyDetail.tsx
+// mobile/app/historyDetail.tsx
 import React, { useEffect, useState } from 'react';
 import { View, FlatList, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { Text } from '../app/components/Text';
@@ -70,7 +70,6 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
       const debateData = await apiRequest(`/api/history/${roomId}`, 'GET');
       setDebate(debateData);
       
-      // Check for existing analysis after loading debate
       await checkExistingAnalysis(roomId);
     } catch (error) {
       console.error('❌ Load data error:', error);
@@ -86,7 +85,6 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
     try {
       console.log('🔍 Checking for existing analysis for room:', roomId);
       
-      // Check local storage first
       const localReport = await getReportLocal(roomId);
       if (localReport) {
         console.log('✅ Found analysis locally');
@@ -95,13 +93,11 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
         return;
       }
 
-      // Check server
       const serverReport = await getDebateAnalysis(roomId);
       if (serverReport && serverReport.status === 'completed') {
         console.log('✅ Found analysis on server');
         setAnalysis(serverReport);
         setHasExistingAnalysis(true);
-        // Save to local storage
         await saveReportLocal(serverReport);
       } else {
         console.log('ℹ️ No existing analysis found');
@@ -153,11 +149,9 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
     }
   };
 
-  // NEW: Handle analysis request
   const handleAnalyze = async () => {
     if (!debate || requestingAnalysis) return;
 
-    // Check if analysis already exists before making request
     if (hasExistingAnalysis) {
       Alert.alert('Analysis Exists', 'This debate has already been analyzed.');
       return;
@@ -173,7 +167,6 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
     console.log('📝 Room ID:', roomId);
     console.log('📝 Messages count:', messages.length);
 
-    // Get opponent info
     const opponent = debate.participants.find(p => p.userId !== currentUser?._id);
     
     setRequestingAnalysis(true);
@@ -200,13 +193,9 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
       console.log('✅ Analysis result:', result);
 
       if (result.report) {
-        // Save to local storage
         await saveReportLocal(result.report);
-        
-        // Refresh the analysis state to ensure UI updates
         await refreshAnalysis();
         
-        // Show success alert with navigation
         Alert.alert(
           '✅ Analysis Complete',
           'Your debate has been analyzed!',
@@ -242,7 +231,6 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
     }
   };
 
-  // NEW: View analysis
   const viewAnalysis = () => {
     navigation.navigate('Analysis', { 
       roomId: roomId,
@@ -283,7 +271,6 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
     <View style={HistoryDetailStyles.container}>
       <RibbonButton onPress={() => setSidebarOpen(true)} />
 
-      {/* ✅ Header - Centered */}
       <View style={HistoryDetailStyles.header}>
         <Text style={HistoryDetailStyles.headerTitle}>Session Details</Text>
         <Text style={HistoryDetailStyles.headerSubtitle}>
@@ -291,9 +278,7 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
         </Text>
       </View>
 
-      {/* Debate Info - Elegant, left-aligned */}
       <View style={HistoryDetailStyles.infoSection}>
-        {/* Topic with Category Tag */}
         <View style={HistoryDetailStyles.infoRow}>
           <Text style={HistoryDetailStyles.infoLabel}>Topic</Text>
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -312,7 +297,6 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
           </View>
         </View>
 
-        {/* Participants - Clickable */}
         <View style={HistoryDetailStyles.infoRow}>
           <Text style={HistoryDetailStyles.infoLabel}>Participants</Text>
           <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -331,19 +315,16 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
           </View>
         </View>
 
-        {/* Duration */}
         <View style={HistoryDetailStyles.infoRow}>
           <Text style={HistoryDetailStyles.infoLabel}>Duration</Text>
           <Text style={HistoryDetailStyles.infoValue}>{formatDuration(debate.duration)}</Text>
         </View>
 
-        {/* Date */}
         <View style={[HistoryDetailStyles.infoRow, HistoryDetailStyles.infoRowLast]}>
           <Text style={HistoryDetailStyles.infoLabel}>Date</Text>
           <Text style={HistoryDetailStyles.infoValue}>{formatDate(debate.startedAt)}</Text>
         </View>
 
-        {/* View Log button */}
         <TouchableOpacity
           style={HistoryDetailStyles.viewLogBtn}
           onPress={() => {
@@ -360,7 +341,6 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
           <Text style={HistoryDetailStyles.viewLogBtnText}>📜 View Full Log</Text>
         </TouchableOpacity>
 
-        {/* NEW: NeuroBiber Analysis Section */}
         <View style={HistoryDetailStyles.analysisSection}>
           <Text style={HistoryDetailStyles.analysisTitle}>🧠 Communication Analysis</Text>
           <Text style={HistoryDetailStyles.analysisSubtitle}>
@@ -388,18 +368,11 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
               <Text style={HistoryDetailStyles.viewAnalysisBtnText}>
                 📊 View Analysis Results
               </Text>
-              {analysis?.summary?.dominant_style && (
-                <Text style={HistoryDetailStyles.analysisPreview}>
-                  Style: {analysis.summary.dominant_style} • 
-                  Effectiveness: {analysis.summary.communication_effectiveness || 0}%
-                </Text>
-              )}
             </TouchableOpacity>
           )}
         </View>
       </View>
 
-      {/* Export Section */}
       <View style={HistoryDetailStyles.exportBox}>
         <Text style={HistoryDetailStyles.exportTitle}>📤 Export to Forum</Text>
         <Text style={HistoryDetailStyles.exportSubtitle}>
