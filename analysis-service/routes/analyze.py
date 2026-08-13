@@ -48,21 +48,21 @@ def register_analyze_routes(app, pipeline):
     def analyze_batch():
         try:
             data = request.json
-            debates = data.get('debates', [])
+            conversations = data.get('conversations', [])
             
             results = []
-            for debate in debates:
-                messages = debate.get('messages', [])
+            for conversation in conversations:
+                messages = conversation.get('messages', [])
                 if messages:
                     result = pipeline.analyze(messages)
                     results.append({
-                        'id': debate.get('id', 'unknown'),
+                        'id': conversation.get('id', 'unknown'),
                         'status': 'completed',
                         'results': result
                     })
                 else:
                     results.append({
-                        'id': debate.get('id', 'unknown'),
+                        'id': conversation.get('id', 'unknown'),
                         'status': 'failed',
                         'error': 'No messages'
                     })
