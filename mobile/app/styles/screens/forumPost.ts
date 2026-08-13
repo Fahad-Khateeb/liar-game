@@ -74,12 +74,6 @@ export const ForumPostStyles = StyleSheet.create({
     marginBottom: 2,
   },
 
-  postAuthor: {
-    color: Colors.textSecondary,
-    fontSize: 14,
-    marginBottom: 2,
-  },
-
   postDate: {
     color: Colors.textSecondary,
     fontSize: 11,
@@ -140,38 +134,12 @@ export const ForumPostStyles = StyleSheet.create({
     flexDirection: 'row',
   },
 
-  postEdited: {
-    color: Colors.textSecondary,
-    fontSize: 11,
-    fontStyle: 'italic',
-    marginTop: 1,
-  },
-
   // ----- Debate Log -----
   logLabel: {
     color: Colors.text,
     fontSize: 14,
     fontWeight: 'bold',
     marginBottom: 4,
-  },
-
-  logText: {
-    color: Colors.textSecondary,
-    fontSize: 12,
-  },
-
-  logBtn: {
-    backgroundColor: Colors.primary + '33',
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 6,
-    alignSelf: 'flex-start',
-  },
-
-  logBtnText: {
-    color: Colors.primary,
-    fontSize: 12,
-    fontWeight: 'bold',
   },
 
   debateLog: {
@@ -376,12 +344,6 @@ export const ForumPostStyles = StyleSheet.create({
   commentDate: {
     color: Colors.textSecondary,
     fontSize: 12,
-  },
-
-  commentText: {
-    color: Colors.text,
-    fontSize: 14,
-    marginBottom: 8,
   },
 
   // ----- Comment Actions -----
