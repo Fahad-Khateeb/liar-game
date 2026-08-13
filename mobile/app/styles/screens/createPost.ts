@@ -27,7 +27,7 @@ export const CreatePostStyles = StyleSheet.create({
     fontSize: 18,
   },
 
-  // ----- Debate Info -----
+  // ----- Conversation Info -----
   infoBox: {
     backgroundColor: Colors.surface,
     borderRadius: 12,

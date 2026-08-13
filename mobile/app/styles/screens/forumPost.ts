@@ -134,7 +134,7 @@ export const ForumPostStyles = StyleSheet.create({
     flexDirection: 'row',
   },
 
-  // ----- Debate Log -----
+  // ----- Conversation Log -----
   logLabel: {
     color: Colors.text,
     fontSize: 14,
@@ -142,7 +142,7 @@ export const ForumPostStyles = StyleSheet.create({
     marginBottom: 4,
   },
 
-  debateLog: {
+  conversationLog: {
     backgroundColor: Colors.background,
     borderRadius: 8,
     padding: 12,

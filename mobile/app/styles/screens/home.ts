@@ -233,7 +233,7 @@ export const HomeStyles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  // ----- Ongoing Debate View -----
+  // ----- Ongoing Conversation View -----
   ongoingContainer: {
     flex: 1,
     justifyContent: 'center',

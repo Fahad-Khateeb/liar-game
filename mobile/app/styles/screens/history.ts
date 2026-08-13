@@ -107,4 +107,26 @@ export const HistoryStyles = StyleSheet.create({
     fontSize: 12,
     color: Colors.textSecondary,
   },
+
+  cardTags: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  modeTag: {
+    fontSize: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 4,
+    fontWeight: '600',
+    overflow: 'hidden',
+  },
+  modeTagClassic: {
+    backgroundColor: Colors.primary + '33',
+    color: Colors.primary,
+  },
+  modeTagChallenge: {
+    backgroundColor: Colors.primaryLight + '33',
+    color: Colors.primaryLight,
+  },
 });
