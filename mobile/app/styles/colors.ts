@@ -18,20 +18,12 @@ export const Colors = {
   categoryPolitical: '#ff6b6b',
 
   // Timer colors
-  timerWarning: '#ffa500',  // Orange
-  timerDanger: '#ff4444',   // Red  
+  timerWarning: '#ffa500',
+  timerDanger: '#ff4444',
   
   // Message bubble colors
   ownMessage: '#e94560',
   opponentMessage: '#16213e',
   messageText: '#ffffff',
   messageTime: '#888888',
-
-  // Drawer specific
-  drawerBackground: '#1a1a2e',
-  drawerActiveBackground: '#e94560',
-  drawerActiveText: '#ffffff',
-  drawerInactiveText: '#888888',
-  drawerActiveTint: '#e94560',
-  drawerInactiveTint: '#888888',
 };
