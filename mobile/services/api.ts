@@ -150,8 +150,8 @@ export const getSelectedTopic = async (): Promise<any | null> => {
 
 export const clearSelectedTopic = () => AsyncStorage.removeItem('selectedTopic');
 
-// ============ 🧠 NeuroBiber Analysis ============
-export const requestDebateAnalysis = async (
+// ============ 🧠 Analysis ============
+export const requestConversationAnalysis = async (
   roomId: string,
   messages: any[],
   topic: string,
@@ -180,7 +180,7 @@ export const requestDebateAnalysis = async (
   }
 };
 
-export const getDebateAnalysis = async (roomId: string) => {
+export const getConversationAnalysis = async (roomId: string) => {
   try {
     console.log('🔍 Getting analysis for room:', roomId);
     const response = await apiRequest(`/api/analysis/${roomId}`, 'GET');
