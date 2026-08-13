@@ -8,13 +8,6 @@ export interface IAnalysis extends Document {
   status: 'pending' | 'processing' | 'completed' | 'failed';
   messages?: any[]; // For storing messages if needed
   results?: {
-    summary: {
-      style: 'persuasive' | 'exploratory' | 'collaborative' | 'defensive';
-      confidence: number;
-      key_strengths: string[];
-      key_improvements: string[];
-      emotional_tone: string;
-    };
     features: {
       [key: string]: number; // Dynamic features
     };
@@ -36,13 +29,6 @@ const AnalysisSchema = new Schema({
   },
   messages: { type: [Schema.Types.Mixed], default: [] },
   results: {
-    summary: {
-      style: { type: String, enum: ['persuasive', 'exploratory', 'collaborative', 'defensive'] },
-      confidence: { type: Number },
-      key_strengths: [{ type: String }],
-      key_improvements: [{ type: String }],
-      emotional_tone: { type: String }
-    },
     features: { type: Schema.Types.Mixed },
     message_count: { type: Number }
   },
