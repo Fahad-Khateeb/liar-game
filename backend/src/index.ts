@@ -9,7 +9,7 @@ import authRoutes from './routes/authRoutes';
 import userRoutes from './routes/userRoutes';
 import topicRoutes from './routes/topicRoutes';
 import historyRoutes from './routes/historyRoutes';
-import DebateHistory from './models/DebateHistory';
+import ConversationHistory from './models/ConversationHistory';
 import forumRoutes from './routes/forumRoutes';
 import analysisRoutes from './routes/analysisRoutes'; 
 
@@ -54,7 +54,7 @@ app.get('/api/test-notification/:userId', (req, res) => {
     requestedBy: 'Test User',
     requestedAt: new Date(),
     expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000),
-    isInDebate: false
+    isInConversation: false
   });
   
   res.json({ message: 'Test notification sent to user room' });
@@ -83,7 +83,7 @@ interface RoomData {
 }
 
 const rooms: Map<string, RoomData> = new Map();
-const activeDebates: Map<string, Set<string>> = new Map();
+const activeConversations: Map<string, Set<string>> = new Map();
 
 // ============ Room Helpers ============
 function getRoom(roomId: string): RoomData {
@@ -92,7 +92,7 @@ function getRoom(roomId: string): RoomData {
       users: new Set(),
       participants: [],
       messages: [],
-      topic: { id: 'unknown', title: 'Debate Topic', duration: 300, category: 'general' },
+      topic: { id: 'unknown', title: 'Conversation Topic', duration: 300, category: 'general' },
       timer: null,
       timeLeft: 0
     });
@@ -100,18 +100,18 @@ function getRoom(roomId: string): RoomData {
   return rooms.get(roomId)!;
 }
 
-// ============ Save Debate History ============
-async function saveDebateHistory(roomId: string, room: RoomData) {
+// ============ Save Conversation History ============
+async function saveConversationHistory(roomId: string, room: RoomData) {
   try {
-    const existing = await DebateHistory.findOne({ roomId });
+    const existing = await ConversationHistory.findOne({ roomId });
     if (existing) {
-      console.log(`📜 Debate history already exists for room ${roomId}`);
+      console.log(`📜 Conversation history already exists for room ${roomId}`);
       return;
     }
     
     const duration = room.topic.duration - room.timeLeft;
     
-    const debateHistory = new DebateHistory({
+    const conversationHistory = new ConversationHistory({
       roomId,
       topic: {
         id: room.topic.id || 'unknown',
@@ -134,10 +134,10 @@ async function saveDebateHistory(roomId: string, room: RoomData) {
       status: 'completed'
     });
     
-    await debateHistory.save();
-    console.log(`💾 Debate history saved for room ${roomId} with ${room.messages.length} messages`);
+    await conversationHistory.save();
+    console.log(`💾 Conversation history saved for room ${roomId} with ${room.messages.length} messages`);
   } catch (error) {
-    console.error('Error saving debate history:', error);
+    console.error('Error saving conversation history:', error);
   }
 }
 
@@ -170,7 +170,7 @@ function startTimer(roomId: string) {
       room.timer = null;
       io.to(roomId).emit('timerEnd', { roomId });
       
-      saveDebateHistory(roomId, room);
+      saveConversationHistory(roomId, room);
       rooms.delete(roomId);
       console.log(`⏱️ Timer ended for ${roomId}`);
     }
@@ -186,23 +186,23 @@ function stopTimer(roomId: string) {
   }
 }
 
-// ============ End Debate ============
-function endDebate(roomId: string) {
+// ============ End Conversation ============
+function endConversation(roomId: string) {
   const room = rooms.get(roomId);
   if (!room) {
     console.log(`⚠️ Room ${roomId} not found`);
     return;
   }
   
-  console.log(`🏁 Ending debate: ${roomId}`);
+  console.log(`🏁 Ending conversation: ${roomId}`);
   
   if (room.timer) {
     clearInterval(room.timer);
     room.timer = null;
   }
   
-  saveDebateHistory(roomId, room);
-  io.to(roomId).emit('debateEnded', { roomId });
+  saveConversationHistory(roomId, room);
+  io.to(roomId).emit('conversationEnded', { roomId });
   
   const socketRoom = io.sockets.adapter.rooms.get(roomId);
   if (socketRoom) {
@@ -212,7 +212,7 @@ function endDebate(roomId: string) {
   }
   
   rooms.delete(roomId);
-  console.log(`🏁 Debate cleaned up: ${roomId}`);
+  console.log(`🏁 Conversation cleaned up: ${roomId}`);
 }
 
 // ============ Socket.io ============
@@ -340,19 +340,19 @@ io.on('connection', (socket) => {
     }
   });
 
-  // ============ Debate ============
-  socket.on('joinDebate', ({ roomId, userId, username }: { roomId: string; userId: string; username: string }) => {
+  // ============ Conversation ============
+  socket.on('joinConversation', ({ roomId, userId, username }: { roomId: string; userId: string; username: string }) => {
     socket.join(roomId);
 
     // ✅ Add user to their personal room for notifications
     socket.join(`user_${userId}`);
     
-    console.log(`🏠 User ${socket.id} joined debate room: ${roomId}`);
+    console.log(`🏠 User ${socket.id} joined conversation room: ${roomId}`);
     
     const room = getRoom(roomId);
     room.users.add(socket.id);
 
-    console.log(`🏠 User ${socket.id} joined debate room: ${roomId}`);
+    console.log(`🏠 User ${socket.id} joined conversation room: ${roomId}`);
     
     const existing = room.participants.find(p => p.userId === userId);
     if (!existing) {
@@ -372,14 +372,14 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('leaveDebate', ({ roomId }: { roomId: string }) => {
-    console.log(`🚪 User ${socket.id} leaving debate room: ${roomId}`);
-    endDebate(roomId);
+  socket.on('leaveConversation', ({ roomId }: { roomId: string }) => {
+    console.log(`🚪 User ${socket.id} leaving conversation room: ${roomId}`);
+    endConversation(roomId);
   });
 
-  socket.on('endDebate', ({ roomId }: { roomId: string }) => {
-    console.log(`🔄 Manual end debate by user ${socket.id}`);
-    endDebate(roomId);
+  socket.on('endConversation', ({ roomId }: { roomId: string }) => {
+    console.log(`🔄 Manual end conversation by user ${socket.id}`);
+    endConversation(roomId);
   });
 
   // ============ Messages ============
@@ -400,24 +400,24 @@ io.on('connection', (socket) => {
     socket.to(roomId).emit('userTyping', { userId: socket.id, isTyping });
   });
 
-  // ============ Active Debate Tracking ============
-  socket.on('debateActive', ({ roomId, userId }: { roomId: string; userId: string }) => {
-    if (!activeDebates.has(roomId)) {
-      activeDebates.set(roomId, new Set());
+  // ============ Active Conversation Tracking ============
+  socket.on('conversationActive', ({ roomId, userId }: { roomId: string; userId: string }) => {
+    if (!activeConversations.has(roomId)) {
+      activeConversations.set(roomId, new Set());
     }
-    activeDebates.get(roomId)!.add(userId);
-    console.log(`🔵 User ${userId} active in debate ${roomId}`);
+    activeConversations.get(roomId)!.add(userId);
+    console.log(`🔵 User ${userId} active in conversation ${roomId}`);
   });
 
-  socket.on('debateInactive', ({ roomId, userId }: { roomId: string; userId: string }) => {
-    const room = activeDebates.get(roomId);
+  socket.on('conversationInactive', ({ roomId, userId }: { roomId: string; userId: string }) => {
+    const room = activeConversations.get(roomId);
     if (room) {
       room.delete(userId);
       if (room.size === 0) {
-        activeDebates.delete(roomId);
+        activeConversations.delete(roomId);
       }
     }
-    console.log(`🔴 User ${userId} inactive in debate ${roomId}`);
+    console.log(`🔴 User ${userId} inactive in conversation ${roomId}`);
   });
 
   // ============ Disconnect ============
@@ -426,8 +426,8 @@ io.on('connection', (socket) => {
     
     for (const [roomId, room] of rooms) {
       if (room.users.has(socket.id)) {
-        console.log(`   User was in room ${roomId}, ending debate`);
-        endDebate(roomId);
+        console.log(`   User was in room ${roomId}, ending conversation`);
+        endConversation(roomId);
         break;
       }
     }
@@ -441,7 +441,7 @@ io.on('connection', (socket) => {
 });
 
 app.set('io', io);
-app.set('activeDebates', activeDebates);
+app.set('activeConversations', activeConversations);
 
 // ============ Server Listen ============
 server.listen(Number(config.port), config.host, () => {
