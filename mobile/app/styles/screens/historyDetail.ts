@@ -3,9 +3,6 @@ import { StyleSheet } from 'react-native';
 import { Colors } from '../colors';
 
 export const HistoryDetailStyles = StyleSheet.create({
-  // ============================================================
-  // HISTORY DETAIL SCREEN (historyDetail.tsx)
-  // ============================================================
   
   // ----- Container -----
   container: {
@@ -269,10 +266,5 @@ export const HistoryDetailStyles = StyleSheet.create({
     color: Colors.success,
     fontSize: 15,
     fontWeight: '600',
-  },
-  analysisPreview: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginTop: 4,
-  },
+  }
 });
