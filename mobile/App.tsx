@@ -1,4 +1,4 @@
-// App.tsx
+// mobile/App.tsx
 import React, { useEffect, useState } from 'react';
 import { NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -25,7 +25,7 @@ import AnalysisScreen from './app/analysis';
 const Stack = createNativeStackNavigator();
 
 function RootNavigator({ navigationRef }: any) {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, isLoading, setNavigationReady } = useAuth();
   const { isInDebate } = useDebate();
   const [currentRoute, setCurrentRoute] = useState<string | null>(null);
 
@@ -34,10 +34,14 @@ function RootNavigator({ navigationRef }: any) {
       const route = navigationRef?.getCurrentRoute?.();
       setCurrentRoute(route?.name || null);
     });
+    
+    // Navigation is ready
+    setNavigationReady();
+    
     return unsubscribe;
   }, [navigationRef]);
 
-  if (loading) {
+  if (isLoading) {
     return null;
   }
 
