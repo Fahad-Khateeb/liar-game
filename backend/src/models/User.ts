@@ -4,7 +4,7 @@ export interface IUser extends Document {
   username: string;
   password: string;
   createdAt: Date;
-  totalDebates: number;
+  totalConversations: number;
 }
 
 const UserSchema = new Schema({
@@ -24,7 +24,7 @@ const UserSchema = new Schema({
     type: Date, 
     default: Date.now 
   },
-  totalDebates: { 
+  totalConversations: { 
     type: Number, 
     default: 0 
   }

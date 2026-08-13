@@ -54,7 +54,7 @@ export class AnalysisController {
         opponentId: opponentId || 'unknown',
         opponentUsername: opponentUsername || 'opponent',
         session: {
-          topic: topic || 'General Debate',
+          topic: topic || 'General Conversation',
           topicCategory: topicCategory || 'General',
           duration: duration || 0,
           date: new Date(),
@@ -113,7 +113,7 @@ export class AnalysisController {
 
       const report = await AnalysisReport.findOne({ roomId, userId });
       if (!report) {
-        return res.status(404).json({ error: 'Analysis not found for this debate', roomId });
+        return res.status(404).json({ error: 'Analysis not found for this conversation', roomId });
       }
       
       res.json({ analysis: report });
@@ -146,7 +146,7 @@ export class AnalysisController {
         stats = new UserStatistics({ userId, username });
       }
 
-      const oldCount = stats.totalDebates;
+      const oldCount = stats.totalConversations;
       const features = report.features;
 
       updateOverviewStats(stats, report, oldCount);

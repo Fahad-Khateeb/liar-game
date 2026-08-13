@@ -1,6 +1,6 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
-export interface IDebateHistory extends Document {
+export interface IConversationHistory extends Document {
   roomId: string;
   topic: {
     id: string;
@@ -36,7 +36,7 @@ export interface IDebateHistory extends Document {
   }[];
 }
 
-const DebateHistorySchema = new Schema({
+const ConversationHistorySchema = new Schema({
   roomId: { type: String, required: true, unique: true },
   topic: {
     id: { type: String, required: true },
@@ -79,4 +79,4 @@ const DebateHistorySchema = new Schema({
   }]
 });
 
-export default mongoose.model<IDebateHistory>('DebateHistory', DebateHistorySchema);
+export default mongoose.model<IConversationHistory>('ConversationHistory', ConversationHistorySchema);

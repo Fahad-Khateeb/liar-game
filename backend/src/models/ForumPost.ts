@@ -5,8 +5,8 @@ export interface IForumPost extends Document {
   roomId: string;
   title: string;
   content: string;
-  type: 'debate' | 'general' | 'challenge';
-  debateLog?: {
+  type: 'conversation' | 'general' | 'challenge';
+  conversationLog?: {
     topic: { 
       id: string; 
       title: string;
@@ -35,10 +35,10 @@ const ForumPostSchema = new Schema({
   content: { type: String, default: '' },
   type: { 
     type: String, 
-    enum: ['debate', 'general', 'challenge'], 
+    enum: ['conversation', 'general', 'challenge'], 
     default: 'general' 
   },
-  debateLog: {
+  conversationLog: {
     type: {
       topic: {
         id: { type: String, required: true },

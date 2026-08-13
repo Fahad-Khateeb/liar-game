@@ -4,7 +4,7 @@ import { AnalysisController } from '../controllers/analysis';
 
 const router = Router();
 
-// Request analysis for a debate
+// Request analysis for a conversation
 router.post('/analyze/:roomId', authenticate, AnalysisController.requestAnalysis);
 
 // Get analysis by room ID

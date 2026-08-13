@@ -2,27 +2,27 @@
 export const ACHIEVEMENTS = {
     first_analysis: {
         tier: 'bronze',
-        description: '🎉 First debate analyzed!',
+        description: '🎉 First conversation analyzed!',
         icon: '🌟'
     },
-    five_debates: {
+    five_conversations: {
         tier: 'silver',
-        description: '⭐ 5 debates analyzed!',
+        description: '⭐ 5 conversations analyzed!',
         icon: '⭐'
     },
-    ten_debates: {
+    ten_conversations: {
         tier: 'gold',
-        description: '🏆 10 debates analyzed - You\'re a debate master!',
+        description: '🏆 10 conversations analyzed - You\'re a conversation master!',
         icon: '🏆'
     },
-    twenty_debates: {
+    twenty_conversations: {
         tier: 'platinum',
-        description: '👑 20 debates analyzed - Legendary debater!',
+        description: '👑 20 conversations analyzed - Legendary conversationr!',
         icon: '👑'
     },
-    fifty_debates: {
+    fifty_conversations: {
         tier: 'platinum',
-        description: '💎 50 debates analyzed - Debate legend!',
+        description: '💎 50 conversations analyzed - Conversation legend!',
         icon: '💎'
     }
 };

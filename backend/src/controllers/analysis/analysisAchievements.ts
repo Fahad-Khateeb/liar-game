@@ -4,23 +4,23 @@ import { ACHIEVEMENTS } from "./achievementConfig";
 const ACHIEVEMENT_CHECKS = [
     {
         id: 'first_analysis',
-        check: (stats: any) => stats.totalDebates === 1
+        check: (stats: any) => stats.totalConversations === 1
     },
     {
-        id: 'five_debates',
-        check: (stats: any) => stats.totalDebates === 5
+        id: 'five_conversations',
+        check: (stats: any) => stats.totalConversations === 5
     },
     {
-        id: 'ten_debates',
-        check: (stats: any) => stats.totalDebates === 10
+        id: 'ten_conversations',
+        check: (stats: any) => stats.totalConversations === 10
     },
     {
-        id: 'twenty_debates',
-        check: (stats: any) => stats.totalDebates === 20
+        id: 'twenty_conversations',
+        check: (stats: any) => stats.totalConversations === 20
     },
     {
-        id: 'fifty_debates',
-        check: (stats: any) => stats.totalDebates === 50
+        id: 'fifty_conversations',
+        check: (stats: any) => stats.totalConversations === 50
     }
 ];
 

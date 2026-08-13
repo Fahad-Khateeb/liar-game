@@ -4,7 +4,7 @@ import mongoose, { Document, Schema } from 'mongoose';
 export interface IAnalysis extends Document {
   roomId: string;
   userId: string;
-  debateId: string;
+  conversationId: string;
   status: 'pending' | 'processing' | 'completed' | 'failed';
   messages?: any[]; // For storing messages if needed
   results?: {
@@ -21,7 +21,7 @@ export interface IAnalysis extends Document {
 const AnalysisSchema = new Schema({
   roomId: { type: String, required: true, index: true },
   userId: { type: String, required: true, index: true },
-  debateId: { type: String, required: true },
+  conversationId: { type: String, required: true },
   status: { 
     type: String, 
     enum: ['pending', 'processing', 'completed', 'failed'],

@@ -50,7 +50,7 @@ export interface Trends {
 }
 
 export interface SegmentationData {
-    debates: number;
+    conversations: number;
 }
 
 export interface Segmentation {
@@ -60,7 +60,7 @@ export interface Segmentation {
 }
 
 export interface ResearchData {
-    totalAnalyzedDebates: number;
+    totalAnalyzedConversations: number;
 }
 
 export interface Achievement {
@@ -146,9 +146,9 @@ export interface CombinedAnalysis {
 export interface UserStats {
     userId: string;
     username: string;
-    totalDebates: number;
+    totalConversations: number;
     totalMessages: number;
-    averageMessagesPerDebate: number;
+    averageMessagesPerConversation: number;
     averageWordsPerMessage: number;
     completionRate: number;
     averageFeatures: AverageFeatures;

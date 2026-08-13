@@ -6,7 +6,7 @@
   "scripts": {
     "start": "ts-node src/index.ts",
     "dev": "nodemon --exec ts-node src/index.ts",
-    "generate-debates": "npx ts-node scripts/generateDebateLogs.ts"
+    "generate-conversations": "npx ts-node scripts/generateConversationLogs.ts"
   },
   "keywords": [],
   "author": "",

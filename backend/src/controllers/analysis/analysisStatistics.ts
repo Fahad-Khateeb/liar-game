@@ -2,27 +2,27 @@
 import { calculateMessageStats } from './analysisHelpers';
 import { checkAchievements } from './analysisAchievements';
 import { CONSTANTS } from './constants';
-import NeuroBiberReport from '../../models/AnalysisReport';
+import AnalysisReport from '../../models/AnalysisReport';
 import UserStatistics from '../../models/UserStatistics';
 
 const { MAX_TRENDS, SEGMENT_SIZE } = CONSTANTS;
 
 export const updateOverviewStats = (stats: any, report: any, oldCount: number) => {
-    stats.totalDebates += 1;
+    stats.totalConversations += 1;
     stats.totalMessages += report.userMessages.length;
-    stats.averageMessagesPerDebate = stats.totalMessages / stats.totalDebates;
+    stats.averageMessagesPerConversation = stats.totalMessages / stats.totalConversations;
     
     const msgStats = calculateMessageStats(report.userMessages);
     const currentAvgWords = stats.averageWordsPerMessage || 0;
-    stats.averageWordsPerMessage = (currentAvgWords * oldCount + msgStats.averageWords) / stats.totalDebates;
+    stats.averageWordsPerMessage = (currentAvgWords * oldCount + msgStats.averageWords) / stats.totalConversations;
     
-    stats.completionRate = Math.min((stats.totalDebates / Math.max(stats.totalDebates + 1, 1)) * 100, 100);
+    stats.completionRate = Math.min((stats.totalConversations / Math.max(stats.totalConversations + 1, 1)) * 100, 100);
 };
 
 export const updateFeatureAverages = (stats: any, features: any, oldCount: number) => {
     const updateAverage = (field: keyof typeof stats.averageFeatures, value: number) => {
         const current = stats.averageFeatures[field] || 0;
-        (stats.averageFeatures[field] as any) = (current * oldCount + value) / stats.totalDebates;
+        (stats.averageFeatures[field] as any) = (current * oldCount + value) / stats.totalConversations;
     };
 
     updateAverage('firstPersonPronoun', features.pronouns?.first_person || 0);
@@ -45,23 +45,23 @@ export const updateTrends = (stats: any, report: any, features: any) => {
 };
 
 export const updateSegmentation = (stats: any, report: any, features: any) => {
-    const totalDebates = stats.totalDebates;
+    const totalConversations = stats.totalConversations;
     
     let segment: 'early' | 'mid' | 'late';
-    if (totalDebates <= SEGMENT_SIZE) {
+    if (totalConversations <= SEGMENT_SIZE) {
         segment = 'early';
-    } else if (totalDebates <= SEGMENT_SIZE * 2) {
+    } else if (totalConversations <= SEGMENT_SIZE * 2) {
         segment = 'mid';
     } else {
         segment = 'late';
     }
     
     const seg = stats.segmentation[segment];
-    seg.debates += 1;
+    seg.conversations += 1;
 };
 
 export const updateResearchData = (stats: any) => {
-    stats.researchData.totalAnalyzedDebates = stats.totalDebates;
+    stats.researchData.totalAnalyzedConversations = stats.totalConversations;
 };
 
 export const updateRecentFeedback = (stats: any) => {
@@ -69,7 +69,7 @@ export const updateRecentFeedback = (stats: any) => {
 };
 
 export const generateStatsFromReports = async (userId: string) => {
-    const reports = await NeuroBiberReport.find({ userId }).sort({ createdAt: 1 });    
+    const reports = await AnalysisReport.find({ userId }).sort({ createdAt: 1 });    
     if (reports.length === 0) {
         const stats = new UserStatistics({ 
             userId,
@@ -82,14 +82,14 @@ export const generateStatsFromReports = async (userId: string) => {
     const stats = new UserStatistics({
         userId,
         username: reports[0].username,
-        totalDebates: reports.length,
+        totalConversations: reports.length,
         totalMessages: reports.reduce((sum, r) => sum + r.userMessages.length, 0)
     });
 
     for (let i = 0; i < reports.length; i++) {
         const report = reports[i];
         const f = report.features;
-        const debateNumber = i + 1;
+        const conversationNumber = i + 1;
 
         stats.averageFeatures.firstPersonPronoun += f.pronouns?.first_person || 0;
         stats.averageFeatures.secondPersonPronoun += f.pronouns?.second_person || 0;
@@ -103,12 +103,12 @@ export const generateStatsFromReports = async (userId: string) => {
         stats.trends.messageCounts.push(report.userMessages.length || 0);
 
         let segment: 'early' | 'mid' | 'late';
-        if (debateNumber <= SEGMENT_SIZE) segment = 'early';
-        else if (debateNumber <= SEGMENT_SIZE * 2) segment = 'mid';
+        if (conversationNumber <= SEGMENT_SIZE) segment = 'early';
+        else if (conversationNumber <= SEGMENT_SIZE * 2) segment = 'mid';
         else segment = 'late';
         
         const seg = stats.segmentation[segment];
-        seg.debates += 1;
+        seg.conversations += 1;
     }
 
     const count = reports.length;
@@ -117,7 +117,7 @@ export const generateStatsFromReports = async (userId: string) => {
         (stats.averageFeatures[typedKey] as any) = (stats.averageFeatures[typedKey] as number) / count;
     });
 
-    stats.researchData.totalAnalyzedDebates = count;
+    stats.researchData.totalAnalyzedConversations = count;
 
     const lastReport = reports[reports.length - 1];
     await checkAchievements(stats, lastReport);

@@ -5,9 +5,9 @@ export interface IUserStatistics extends Document {
   userId: string;
   username: string;
   
-  totalDebates: number;
+  totalConversations: number;
   totalMessages: number;
-  averageMessagesPerDebate: number;
+  averageMessagesPerConversation: number;
   averageWordsPerMessage: number;
   completionRate: number;
   
@@ -28,18 +28,18 @@ export interface IUserStatistics extends Document {
 
   segmentation: {
     early: {
-      debates: number;
+      conversations: number;
     };
     mid: {
-      debates: number;
+      conversations: number;
     };
     late: {
-      debates: number;
+      conversations: number;
     };
   };
   
   researchData: {
-    totalAnalyzedDebates: number;
+    totalAnalyzedConversations: number;
   };
   
   achievements: Array<{
@@ -58,9 +58,9 @@ const UserStatisticsSchema = new Schema({
   userId: { type: String, required: true, unique: true, index: true },
   username: { type: String, required: true },
   
-  totalDebates: { type: Number, default: 0 },
+  totalConversations: { type: Number, default: 0 },
   totalMessages: { type: Number, default: 0 },
-  averageMessagesPerDebate: { type: Number, default: 0 },
+  averageMessagesPerConversation: { type: Number, default: 0 },
   averageWordsPerMessage: { type: Number, default: 0 },
   completionRate: { type: Number, default: 0 },
   
@@ -81,18 +81,18 @@ const UserStatisticsSchema = new Schema({
   
   segmentation: {
     early: {
-      debates: { type: Number, default: 0 },
+      conversations: { type: Number, default: 0 },
     },
     mid: {
-      debates: { type: Number, default: 0 },
+      conversations: { type: Number, default: 0 },
     },
     late: {
-      debates: { type: Number, default: 0 },
+      conversations: { type: Number, default: 0 },
     }
   },
   
   researchData: {
-    totalAnalyzedDebates: { type: Number, default: 0 },
+    totalAnalyzedConversations: { type: Number, default: 0 },
   },
   
   achievements: [{

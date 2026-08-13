@@ -47,7 +47,7 @@ router.get('/posts', authenticate, async (req: Request, res: Response) => {
   }
 });
 
-// Check if debate already shared
+// Check if conversation already shared
 router.get('/posts/check/:roomId', authenticate, async (req: Request, res: Response) => {
   try {
     const { roomId } = req.params;
@@ -108,21 +108,21 @@ router.get('/posts/:postId', authenticate, async (req: Request, res: Response) =
   }
 });
 
-// Create forum post (handling different types, with(out) debate log)
+// Create forum post (handling different types, with(out) conversation log)
 router.post('/posts', authenticate, async (req: Request, res: Response) => {
   try {
-    const { roomId, title, content, type, debateLog } = req.body;
+    const { roomId, title, content, type, conversationLog } = req.body;
     const userId = req.userId;
     
     if (!title || title.trim().length === 0) {
       return res.status(400).json({ error: 'Title is required' });
     }
     
-    // Check if already shared (for debate posts)
-    if (type === 'debate' && roomId) {
+    // Check if already shared (for conversation posts)
+    if (type === 'conversation' && roomId) {
       const existing = await ForumPost.findOne({ roomId });
       if (existing) {
-        return res.status(400).json({ error: 'This debate has already been shared' });
+        return res.status(400).json({ error: 'This conversation has already been shared' });
       }
     }
     
@@ -143,47 +143,47 @@ router.post('/posts', authenticate, async (req: Request, res: Response) => {
       upvotes: 1,
     };
     
-    // ✅ For debate posts, get the debate log and verify participation
-    if (type === 'debate' && roomId) {
-      const DebateHistory = require('../models/DebateHistory').default;
-      const debate = await DebateHistory.findOne({ roomId });
+    // ✅ For conversation posts, get the conversation log and verify participation
+    if (type === 'conversation' && roomId) {
+      const ConversationHistory = require('../models/ConversationHistory').default;
+      const conversation = await ConversationHistory.findOne({ roomId });
       
-      if (!debate) {
-        return res.status(404).json({ error: 'Debate not found' });
+      if (!conversation) {
+        return res.status(404).json({ error: 'Conversation not found' });
       }
       
       // Verify user is a participant
-      const isParticipant = debate.participants.some((p: any) => p.userId === userId);
+      const isParticipant = conversation.participants.some((p: any) => p.userId === userId);
       if (!isParticipant) {
-        return res.status(403).json({ error: 'Only debate participants can share' });
+        return res.status(403).json({ error: 'Only conversation participants can share' });
       }
       
       // Get participant username
-      const participant = debate.participants.find((p: any) => p.userId === userId);
+      const participant = conversation.participants.find((p: any) => p.userId === userId);
       postData.author.username = participant?.username || user?.username || 'User';
       
-      // Add debate log
-      postData.debateLog = {
+      // Add conversation log
+      postData.conversationLog = {
         topic: {
-          id: debate.topic.id,
-          title: debate.topic.title,
-          category: debate.topic.category || 'general'
+          id: conversation.topic.id,
+          title: conversation.topic.title,
+          category: conversation.topic.category || 'general'
         },
-        participants: debate.participants.map((p: any) => ({
+        participants: conversation.participants.map((p: any) => ({
           userId: p.userId,
           username: p.username
         })),
-        duration: debate.duration
+        duration: conversation.duration
       };
     }
     
-    // ✅ For general/challenge posts, ONLY add debateLog if provided in request
+    // ✅ For general/challenge posts, ONLY add conversationLog if provided in request
     // Otherwise, leave it undefined (will be omitted from the document)
-    if (type !== 'debate' && debateLog) {
-      postData.debateLog = debateLog;
+    if (type !== 'conversation' && conversationLog) {
+      postData.conversationLog = conversationLog;
     }
     
-    // ✅ Create the post - debateLog will be undefined for general posts
+    // ✅ Create the post - conversationLog will be undefined for general posts
     const post = new ForumPost(postData);
     await post.save();
     

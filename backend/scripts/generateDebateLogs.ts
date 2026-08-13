@@ -1,10 +1,10 @@
-// backend/scripts/generateDebateLogs.ts
+// backend/scripts/generateConversationLogs.ts
 import mongoose from 'mongoose';
 import { config } from '../src/config';
-import DebateHistory from '../src/models/DebateHistory';
+import ConversationHistory from '../src/models/ConversationHistory';
 import User from '../src/models/User';
 
-// Topic for the debate
+// Topic for the conversation
 const TOPIC = {
   id: 'topic_college',
   title: 'College education is overrated',
@@ -177,7 +177,7 @@ const USER_STYLES = {
   }
 };
 
-async function generateDebateLogs() {
+async function generateConversationLogs() {
   try {
     // Connect to MongoDB
     await mongoose.connect(config.mongoUri);
@@ -196,7 +196,7 @@ async function generateDebateLogs() {
 
     console.log(`👤 Found users: ${userTest.username} and ${userTest2.username}`);
 
-    // Generate 1 debate log
+    // Generate 1 conversation log
     const roomId = `${TOPIC.id}_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
     
     // Start with test2 (more conversational)
@@ -275,8 +275,8 @@ async function generateDebateLogs() {
 
     const duration = Math.floor((Date.now() - messages[0].timestamp.getTime()) / 1000);
 
-    // Create debate log
-    const debate = new DebateHistory({
+    // Create conversation log
+    const conversation = new ConversationHistory({
       roomId,
       topic: {
         id: TOPIC.id,
@@ -299,21 +299,21 @@ async function generateDebateLogs() {
       status: 'completed'
     });
 
-    await debate.save();
+    await conversation.save();
     
-    console.log(`✅ Generated debate: ${TOPIC.title}`);
+    console.log(`✅ Generated conversation: ${TOPIC.title}`);
     console.log(`   📝 ${messages.length} messages (test: ${user1MsgCount}, test2: ${user2MsgCount})`);
     console.log(`   ⏱️ ${Math.floor(duration / 60)} minutes duration`);
     console.log(`   🆔 Room ID: ${roomId}`);
 
-    console.log('\n🎉 Debate log generated successfully!');
+    console.log('\n🎉 Conversation log generated successfully!');
     process.exit(0);
 
   } catch (error) {
-    console.error('❌ Error generating debates:', error);
+    console.error('❌ Error generating conversations:', error);
     process.exit(1);
   }
 }
 
 // Run the script
-generateDebateLogs();
+generateConversationLogs();

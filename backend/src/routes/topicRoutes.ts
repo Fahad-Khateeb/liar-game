@@ -33,7 +33,7 @@ router.post('/seed', authenticate, async (req, res) => {
     const initialTopics = [
       {
         title: "Social media does more harm than good",
-        description: "Debate the impact of social media on mental health, relationships, and society.",
+        description: "Conversation the impact of social media on mental health, relationships, and society.",
         category: "social"
       },
       {
@@ -43,7 +43,7 @@ router.post('/seed', authenticate, async (req, res) => {
       },
       {
         title: "AI will replace most human jobs within 10 years",
-        description: "Debate the future of work in the age of artificial intelligence.",
+        description: "Conversation the future of work in the age of artificial intelligence.",
         category: "technological"
       },
       {
@@ -53,7 +53,7 @@ router.post('/seed', authenticate, async (req, res) => {
       },
       {
         title: "Lying is sometimes justified",
-        description: "Debate the ethics of deception in different contexts.",
+        description: "Conversation the ethics of deception in different contexts.",
         category: "ethical"
       },
       {
@@ -63,7 +63,7 @@ router.post('/seed', authenticate, async (req, res) => {
       },
       {
         title: "Censorship on social media is necessary",
-        description: "Debate the balance between free speech and preventing harm online.",
+        description: "Conversation the balance between free speech and preventing harm online.",
         category: "ethical"
       },
       {
@@ -73,7 +73,7 @@ router.post('/seed', authenticate, async (req, res) => {
       },
       {
         title: "Nuclear energy is the best solution for climate change",
-        description: "Debate the role of nuclear power in sustainable energy policy.",
+        description: "Conversation the role of nuclear power in sustainable energy policy.",
         category: "technological"
       },
       {
