@@ -42,13 +42,6 @@ export const ForumStyles = StyleSheet.create({
     color: Colors.text,
   },
 
-  subtitle: {
-    color: Colors.textSecondary,
-    fontSize: 14,
-    marginBottom: 20,
-    textAlign: 'center',
-  },
-
   // ----- Sort Row -----
   sortRow: {
     flexDirection: 'row',
@@ -213,12 +206,5 @@ export const ForumStyles = StyleSheet.create({
   postDate: {
     color: Colors.textSecondary,
     fontSize: 11,
-  },
-
-  empty: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
+  }
 });
