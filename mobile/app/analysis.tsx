@@ -11,7 +11,7 @@ import {
     SocialEmotionalSection
 } from './components/Analysis';
 import { LoadingState, ErrorState } from './components/shared';
-import { getDebateAnalysis } from '../services/api';
+import { getConversationAnalysis } from '../services/api';
 import { getReportLocal, saveReportLocal } from '../services/localStorage';
 import { AnalysisStyles } from './styles';
 import { groupFeatures } from './utils/analysisUtils';
@@ -42,12 +42,12 @@ export default function AnalysisScreen({ route, navigation }: any) {
           return;
       }
 
-      const serverReport = await getDebateAnalysis(roomId);
+      const serverReport = await getConversationAnalysis(roomId);
       if (serverReport) {
           setReport(serverReport);
           await saveReportLocal(serverReport);
       } else {
-          setError('No analysis found for this debate');
+          setError('No analysis found for this conversation');
       }
     } catch (err: any) {
       setError(err.message || 'Failed to load analysis');
@@ -73,7 +73,7 @@ export default function AnalysisScreen({ route, navigation }: any) {
   return (
     <ScrollView style={AnalysisStyles.container} showsVerticalScrollIndicator={false}>
       <AnalysisHeader
-        topic={report.session?.topic || 'Debate'}
+        topic={report.session?.topic || 'Conversation'}
         duration={report.session?.duration || 0}
         date={new Date(report.createdAt).toLocaleDateString()}
       />

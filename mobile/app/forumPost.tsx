@@ -4,7 +4,7 @@ import { View, TouchableOpacity, ActivityIndicator, Alert, ScrollView, TextInput
 import { Text } from '../app/components/Text';
 import ClickableUsername from '../app/components/ClickableUsername';
 import { apiRequest, getMe } from '../services/api';
-import { getDebateLog } from '../services/localStorage';
+import { getConversationLog } from '../services/localStorage';
 import { Colors, ForumPostStyles } from './styles';
 import { getCategoryColor, getCategoryColorWithOpacity } from './utils/categoryColors';
 import * as Clipboard from 'expo-clipboard';
@@ -30,7 +30,7 @@ interface ForumPost {
   createdAt: string;
   editedAt?: string;
   editedCount?: number;
-  debateLog: {
+  conversationLog: {
     topic: { id: string; title: string; category: string };
     participants: { userId: string; username: string }[];
     messages: Message[];
@@ -193,23 +193,23 @@ export default function ForumPostScreen({ route, navigation }: any) {
       return;
     }
     
-    const debateLog = await getDebateLog(post.roomId);
+    const conversationLog = await getConversationLog(post.roomId);
     
-    if (!debateLog) {
-      Alert.alert('Error', 'Debate log not found locally');
+    if (!conversationLog) {
+      Alert.alert('Error', 'Conversation log not found locally');
       return;
     }
     
-    const logText = debateLog.messages.map((m: any) => 
+    const logText = conversationLog.messages.map((m: any) => 
       `[${new Date(m.timestamp).toLocaleTimeString()}] ${m.username}: ${m.text}`
     ).join('\n');
     
-    Alert.alert('📜 Debate Log', logText, [
+    Alert.alert('📜 Conversation Log', logText, [
       { 
         text: 'Copy', 
         onPress: async () => {
           await Clipboard.setStringAsync(logText);
-          Alert.alert('Copied!', 'Debate log copied to clipboard.');
+          Alert.alert('Copied!', 'Conversation log copied to clipboard.');
         }
       },
       { text: 'OK' }
@@ -563,7 +563,7 @@ export default function ForumPostScreen({ route, navigation }: any) {
               <View style={ForumPostStyles.titleRow}>
                 <Text style={ForumPostStyles.postTitle}>{post.title}</Text>
                 <View style={ForumPostStyles.participants}>
-                  {post.debateLog?.participants?.map((p, index) => (
+                  {post.conversationLog?.participants?.map((p, index) => (
                     <TouchableOpacity 
                       key={p.userId}
                       onPress={() => navigation.navigate('Profile', { userId: p.userId })}
@@ -580,16 +580,16 @@ export default function ForumPostScreen({ route, navigation }: any) {
               </View>
               
               {/* Topic Tag with category color */}
-              {post.debateLog?.topic && (
+              {post.conversationLog?.topic && (
                 <View style={[
                   ForumPostStyles.topicTag,
-                  { backgroundColor: getCategoryColorWithOpacity(post.debateLog.topic.category) }
+                  { backgroundColor: getCategoryColorWithOpacity(post.conversationLog.topic.category) }
                 ]}>
                   <Text style={[
                     ForumPostStyles.topicTagText,
-                    { color: getCategoryColor(post.debateLog.topic.category) }
+                    { color: getCategoryColor(post.conversationLog.topic.category) }
                   ]}>
-                    {post.debateLog.topic.title}
+                    {post.conversationLog.topic.title}
                   </Text>
                 </View>
               )}
@@ -674,9 +674,9 @@ export default function ForumPostScreen({ route, navigation }: any) {
               </View>
             </View>
           </View>
-          {/* Debate Log Preview - Collapsible */}
-          {post.debateLog && (
-            <View style={ForumPostStyles.debateLog}>
+          {/* Conversation Log Preview - Collapsible */}
+          {post.conversationLog && (
+            <View style={ForumPostStyles.conversationLog}>
               <TouchableOpacity 
                 style={ForumPostStyles.logHeader}
                 onPress={() => setLogExpanded(!logExpanded)}
@@ -690,17 +690,17 @@ export default function ForumPostScreen({ route, navigation }: any) {
               
               {logExpanded && (
                 <View style={ForumPostStyles.logContent}>
-                  <Text style={ForumPostStyles.logTopic}>Topic: {post.debateLog.topic.title}</Text>
+                  <Text style={ForumPostStyles.logTopic}>Topic: {post.conversationLog.topic.title}</Text>
                   <Text style={ForumPostStyles.logUsers}>
-                    Participants: {post.debateLog.participants.map(p => p.username).join(', ')}
+                    Participants: {post.conversationLog.participants.map(p => p.username).join(', ')}
                   </Text>
                   <Text style={ForumPostStyles.logTime}>
-                    Duration: {Math.floor(post.debateLog.duration / 60)}m {post.debateLog.duration % 60}s
+                    Duration: {Math.floor(post.conversationLog.duration / 60)}m {post.conversationLog.duration % 60}s
                   </Text>
                   
                   {/* Log Messages */}
                   <View style={ForumPostStyles.logMessages}>
-                    {post.debateLog.messages.map((msg, idx) => (
+                    {post.conversationLog.messages.map((msg, idx) => (
                       <View key={idx} style={ForumPostStyles.logMessageRow}>
                         <Text style={ForumPostStyles.logMessageTime}>
                           {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -716,12 +716,12 @@ export default function ForumPostScreen({ route, navigation }: any) {
                   <TouchableOpacity 
                     style={ForumPostStyles.logCopyBtn}
                     onPress={async () => {
-                      const logText = post.debateLog?.messages.map((m: any) => 
+                      const logText = post.conversationLog?.messages.map((m: any) => 
                         `[${new Date(m.timestamp).toLocaleTimeString()}] ${m.username}: ${m.text}`
                       ).join('\n');
                       if (logText) {
                         await Clipboard.setStringAsync(logText);
-                        Alert.alert('Copied!', 'Debate log copied to clipboard.');
+                        Alert.alert('Copied!', 'Conversation log copied to clipboard.');
                       }
                     }}
                   >

@@ -13,7 +13,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({ error, onBack }) => (
     <Text style={{ fontSize: 48, marginBottom: 16 }}>🔍</Text>
     <Text style={{ fontSize: 20, fontWeight: 'bold', color: Colors.text, marginBottom: 8 }}>No Analysis Available</Text>
     <Text style={{ fontSize: 16, color: Colors.textSecondary, textAlign: 'center', marginBottom: 24 }}>
-      {error || 'This debate has not been analyzed yet'}
+      {error || 'This conversation has not been analyzed yet'}
     </Text>
     <TouchableOpacity
       style={{ backgroundColor: Colors.primary, paddingVertical: 12, paddingHorizontal: 32, borderRadius: 8 }}

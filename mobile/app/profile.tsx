@@ -128,7 +128,7 @@ export default function ProfileScreen({ navigation }: any) {
         {/* Stats - Sessions only */}
         <View style={ProfileStyles.stats}>
           <View style={ProfileStyles.statItem}>
-            <Text style={ProfileStyles.statNum}>{user?.totalDebates || 0}</Text>
+            <Text style={ProfileStyles.statNum}>{user?.totalConversations || 0}</Text>
             <Text style={ProfileStyles.statLabel}>Sessions</Text>
           </View>
         </View>
@@ -156,20 +156,20 @@ export default function ProfileScreen({ navigation }: any) {
             {/* <Text style={ProfileStyles.analyticsSubtitle}>💪 Common Strengths</Text> */}
             {/* {statistics.commonStrengths.map((item, index) => ( */}
               {/* <Text key={index} style={ProfileStyles.strengthItem}> */}
-                {/* • {item.strength} ({item.count} debates) */}
+                {/* • {item.strength} ({item.count} conversations) */}
               {/* </Text> */}
             {/* ))} */}
             
             {/* <Text style={ProfileStyles.analyticsSubtitle}>🎯 Areas for Improvement</Text> */}
             {/* {statistics.commonImprovements.map((item, index) => ( */}
               {/* <Text key={index} style={ProfileStyles.improvementItem}> */}
-                {/* • {item.improvement} ({item.count} debates) */}
+                {/* • {item.improvement} ({item.count} conversations) */}
               {/* </Text> */}
             {/* ))} */}
           {/* </View> */}
         {/* )} */}
 
-        {/* Top Topics - from actual debates */}
+        {/* Top Topics - from actual conversations */}
         <View style={ProfileStyles.topics}>
           <Text style={ProfileStyles.topicsTitle}>📊 Topics Discussed</Text>
           <View style={ProfileStyles.topicsRow}>

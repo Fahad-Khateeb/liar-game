@@ -29,7 +29,7 @@ interface post {
   commentCount: number;
   createdAt: string;
   userVote?: 'up' | 'down' | null;
-  debateLog?: {
+  conversationLog?: {
     topic: { id: string; title: string; category: string };
     participants: { userId: string; username: string }[];
     messages: Message[];
@@ -144,7 +144,7 @@ export default function ForumScreen({ navigation }: any) {
           <View style={ForumStyles.titleRow}>
             <Text style={ForumStyles.postTitle}>{item.title}</Text>
             <View style={ForumStyles.participants}>
-              {item.debateLog?.participants?.map((p, index) => (
+              {item.conversationLog?.participants?.map((p, index) => (
                 <TouchableOpacity 
                   key={p.userId}
                   onPress={() => navigation.navigate('Profile', { userId: p.userId })}
@@ -161,16 +161,16 @@ export default function ForumScreen({ navigation }: any) {
           </View>
           
           {/* Topic Tag */}
-          {item.debateLog?.topic && (
+          {item.conversationLog?.topic && (
           <View style={[
             ForumStyles.topicTag,
-            { backgroundColor: getCategoryColorWithOpacity(item.debateLog.topic.category) }
+            { backgroundColor: getCategoryColorWithOpacity(item.conversationLog.topic.category) }
           ]}>
             <Text style={[
               ForumStyles.topicTagText,
-              { color: getCategoryColor(item.debateLog.topic.category) }
+              { color: getCategoryColor(item.conversationLog.topic.category) }
             ]}>
-              {item.debateLog.topic.title}
+              {item.conversationLog.topic.title}
             </Text>
           </View>
         )}

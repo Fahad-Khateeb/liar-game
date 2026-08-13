@@ -8,8 +8,9 @@ import RibbonButton from './components/RibbonButton';
 import Sidebar from './components/Sidebar';
 import { getCategoryColor } from './utils/categoryColors';
 
-interface DebateHistory {
+interface ConversationHistory {
   roomId: string;
+  mode?: 'classic' | 'challenge';
   topic: {
     id: string;
     title: string;
@@ -32,7 +33,7 @@ interface DebateHistory {
 }
 
 export default function HistoryScreen({ navigation }: any) {
-  const [history, setHistory] = useState<DebateHistory[]>([]);
+  const [history, setHistory] = useState<ConversationHistory[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -75,8 +76,9 @@ export default function HistoryScreen({ navigation }: any) {
     return `${mins}m`;
   };
 
-  const renderItem = ({ item }: { item: DebateHistory }) => {
+  const renderItem = ({ item }: { item: ConversationHistory }) => {
     const categoryColor = getCategoryColor(item.topic?.category);
+    const mode = item.mode || 'classic';
 
     return (
       <TouchableOpacity
@@ -90,9 +92,17 @@ export default function HistoryScreen({ navigation }: any) {
               {item.topic?.category || 'General'}
             </Text>
           </View>
-          {item.exportedBy && (
-            <Text style={{ fontSize: 11, color: Colors.primary }}>📤 Exported</Text>
-          )}
+          <View style={HistoryStyles.cardTags}>
+            {item.exportedBy && (
+              <Text style={{ fontSize: 11, color: Colors.primary }}>📤 Exported</Text>
+            )}
+            <Text style={[
+              HistoryStyles.modeTag,
+              mode === 'challenge' ? HistoryStyles.modeTagChallenge : HistoryStyles.modeTagClassic
+            ]}>
+              {mode === 'challenge' ? '🎯 Challenge' : '💬 Classic'}
+            </Text>
+          </View>
         </View>
 
         <Text style={HistoryStyles.topicTitle} numberOfLines={1}>
@@ -131,15 +141,15 @@ export default function HistoryScreen({ navigation }: any) {
       <RibbonButton onPress={() => setSidebarOpen(true)} />
 
       <View style={HistoryStyles.header}>
-        <Text style={HistoryStyles.title}>📜 Debate History</Text>
+        <Text style={HistoryStyles.title}>📜 Conversation History</Text>
       </View>
 
       {history.length === 0 ? (
         <View style={HistoryStyles.emptyContainer}>
           <Text style={HistoryStyles.emptyIcon}>🎯</Text>
-          <Text style={HistoryStyles.emptyTitle}>No Debates Yet</Text>
+          <Text style={HistoryStyles.emptyTitle}>No Conversations Yet</Text>
           <Text style={HistoryStyles.emptyText}>
-            Start a debate to see your history here.
+            Start a conversation to see your history here.
           </Text>
         </View>
       ) : (

@@ -11,7 +11,7 @@ interface Notification {
   message: string;
   requestedBy?: string;
   expiresAt?: Date;
-  isInDebate?: boolean;
+  isInConversation?: boolean;
 }
 
 export default function NotificationManager({ navigation }: any) {
@@ -32,7 +32,7 @@ export default function NotificationManager({ navigation }: any) {
     }
 
     const currentRoute = navigation?.getCurrentRoute?.()?.name;
-    const needsSocket = ['Home', 'Forum', 'Debate', 'Matchmaking'].includes(currentRoute);
+    const needsSocket = ['Home', 'Forum', 'Conversation', 'Matchmaking'].includes(currentRoute);
     
     if (!needsSocket) {
       console.log('ℹ️ Skipping socket on:', currentRoute);
@@ -111,7 +111,7 @@ export default function NotificationManager({ navigation }: any) {
       
       Alert.alert(
         '📤 Export Request',
-        `${data.requestedBy || 'A participant'} has requested to export a debate.`,
+        `${data.requestedBy || 'A participant'} has requested to export a conversation.`,
         [
           { 
             text: 'Later', 
@@ -142,7 +142,7 @@ export default function NotificationManager({ navigation }: any) {
       
       if (data.status === 'approved') {
         title = '✅ Export Approved!';
-        message = 'The export request has been approved. You can now publish the debate to the forum.';
+        message = 'The export request has been approved. You can now publish the conversation to the forum.';
       } else if (data.status === 'rejected') {
         title = '❌ Export Rejected';
         message = 'The export request has been rejected.';

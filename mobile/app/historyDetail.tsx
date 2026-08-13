@@ -2,8 +2,8 @@
 import React, { useEffect, useState } from 'react';
 import { View, FlatList, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { Text } from '../app/components/Text';
-import { apiRequest, requestDebateAnalysis, getDebateAnalysis } from '../services/api';
-import { getDebateLog, getReportLocal, saveReportLocal } from '../services/localStorage';
+import { apiRequest, requestConversationAnalysis, getConversationAnalysis } from '../services/api';
+import { getConversationLog, getReportLocal, saveReportLocal } from '../services/localStorage';
 import { Colors, HistoryDetailStyles } from './styles';
 import RibbonButton from './components/RibbonButton';
 import Sidebar from './components/Sidebar';
@@ -16,8 +16,9 @@ interface Message {
   timestamp: Date;
 }
 
-interface DebateDetail {
+interface ConversationDetail {
   roomId: string;
+  mode?: 'classic' | 'challenge';
   topic: {
     id: string;
     title: string;
@@ -48,7 +49,7 @@ interface DebateDetail {
 
 export default function HistoryDetailScreen({ route, navigation }: any) {
   const { roomId } = route.params;
-  const [debate, setDebate] = useState<DebateDetail | null>(null);
+  const [conversation, setConversation] = useState<ConversationDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -67,13 +68,13 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
     try {
       const userData = await apiRequest('/api/auth/me', 'GET');
       setCurrentUser(userData);
-      const debateData = await apiRequest(`/api/history/${roomId}`, 'GET');
-      setDebate(debateData);
+      const conversationData = await apiRequest(`/api/history/${roomId}`, 'GET');
+      setConversation(conversationData);
       
       await checkExistingAnalysis(roomId);
     } catch (error) {
       console.error('❌ Load data error:', error);
-      Alert.alert('Error', 'Failed to load debate details');
+      Alert.alert('Error', 'Failed to load conversation details');
       navigation.goBack();
     } finally {
       setLoading(false);
@@ -93,7 +94,7 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
         return;
       }
 
-      const serverReport = await getDebateAnalysis(roomId);
+      const serverReport = await getConversationAnalysis(roomId);
       if (serverReport && serverReport.status === 'completed') {
         console.log('✅ Found analysis on server');
         setAnalysis(serverReport);
@@ -128,7 +129,7 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
   };
 
   const handleExportRequest = async () => {
-    if (!debate) return;
+    if (!conversation) return;
     try {
       await apiRequest(`/api/history/${roomId}/export-request`, 'POST');
       Alert.alert('✅ Export Requested', 'The other participant has been notified.');
@@ -150,16 +151,16 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
   };
 
   const handleAnalyze = async () => {
-    if (!debate || requestingAnalysis) return;
+    if (!conversation || requestingAnalysis) return;
 
     if (hasExistingAnalysis) {
-      Alert.alert('Analysis Exists', 'This debate has already been analyzed.');
+      Alert.alert('Analysis Exists', 'This conversation has already been analyzed.');
       return;
     }
 
-    const messages = debate.messages || [];
+    const messages = conversation.messages || [];
     if (messages.length === 0) {
-      Alert.alert('No Messages', 'This debate has no messages to analyze.');
+      Alert.alert('No Messages', 'This conversation has no messages to analyze.');
       return;
     }
 
@@ -167,7 +168,7 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
     console.log('📝 Room ID:', roomId);
     console.log('📝 Messages count:', messages.length);
 
-    const opponent = debate.participants.find(p => p.userId !== currentUser?._id);
+    const opponent = conversation.participants.find(p => p.userId !== currentUser?._id);
     
     setRequestingAnalysis(true);
     try {
@@ -180,13 +181,13 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
       
       console.log('📤 Sending messages to API:', formattedMessages.length);
       
-      const result = await requestDebateAnalysis(
+      const result = await requestConversationAnalysis(
         roomId,
         formattedMessages,
-        debate.topic.title || 'General Debate',
+        conversation.topic.title || 'General Conversation',
         opponent?.userId || 'unknown',
         opponent?.username || 'Opponent',
-        debate.duration || 0,
+        conversation.duration || 0,
         'classic'
       );
 
@@ -198,7 +199,7 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
         
         Alert.alert(
           '✅ Analysis Complete',
-          'Your debate has been analyzed!',
+          'Your conversation has been analyzed!',
           [
             {
               text: 'View Results',
@@ -214,10 +215,10 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
           ]
         );
       } else if (result.message === 'Analysis already exists') {
-        Alert.alert('Analysis Exists', 'This debate has already been analyzed.');
+        Alert.alert('Analysis Exists', 'This conversation has already been analyzed.');
         await refreshAnalysis();
       } else {
-        Alert.alert('Error', 'Failed to analyze debate. Please try again.');
+        Alert.alert('Error', 'Failed to analyze conversation. Please try again.');
       }
     } catch (error: any) {
       console.error('❌ Analysis request error:', error);
@@ -242,29 +243,29 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
     return (
       <View style={HistoryDetailStyles.loading}>
         <ActivityIndicator size="large" color={Colors.primary} />
-        <Text style={HistoryDetailStyles.loadingText}>Loading debate...</Text>
+        <Text style={HistoryDetailStyles.loadingText}>Loading conversation...</Text>
       </View>
     );
   }
 
-  if (!debate) {
+  if (!conversation) {
     return (
       <View style={HistoryDetailStyles.container}>
-        <Text style={HistoryDetailStyles.emptyText}>Debate not found</Text>
+        <Text style={HistoryDetailStyles.emptyText}>Conversation not found</Text>
       </View>
     );
   }
 
-  const requesterUsername = debate.participants.find(
-    p => p.userId === debate.exportRequested?.requestedBy
-  )?.username || debate.exportRequested?.requestedBy || 'Unknown';
+  const requesterUsername = conversation.participants.find(
+    p => p.userId === conversation.exportRequested?.requestedBy
+  )?.username || conversation.exportRequested?.requestedBy || 'Unknown';
 
-  const isRequester = currentUser?._id === debate.exportRequested?.requestedBy;
+  const isRequester = currentUser?._id === conversation.exportRequested?.requestedBy;
 
   console.log('🔍 Debug - Analysis section should show:', {
-    hasMessages: debate?.messages?.length > 0,
+    hasMessages: conversation?.messages?.length > 0,
     hasAnalysis: hasExistingAnalysis,
-    debateId: debate?.roomId
+    conversationId: conversation?.roomId
   });
   
   return (
@@ -274,7 +275,7 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
       <View style={HistoryDetailStyles.header}>
         <Text style={HistoryDetailStyles.headerTitle}>Session Details</Text>
         <Text style={HistoryDetailStyles.headerSubtitle}>
-          {debate.topic?.title || 'Debate'}
+          {conversation.topic?.title || 'Conversation'}
         </Text>
       </View>
 
@@ -282,16 +283,16 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
         <View style={HistoryDetailStyles.infoRow}>
           <Text style={HistoryDetailStyles.infoLabel}>Topic</Text>
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
-            <Text style={HistoryDetailStyles.infoValue}>{debate.topic.title}</Text>
+            <Text style={HistoryDetailStyles.infoValue}>{conversation.topic.title}</Text>
             <View style={[
               HistoryDetailStyles.categoryTag,
-              { backgroundColor: getCategoryColor(debate.topic.category) + '33' }
+              { backgroundColor: getCategoryColor(conversation.topic.category) + '33' }
             ]}>
               <Text style={[
                 HistoryDetailStyles.categoryText,
-                { color: getCategoryColor(debate.topic.category) }
+                { color: getCategoryColor(conversation.topic.category) }
               ]}>
-                {debate.topic.category || 'general'}
+                {conversation.topic.category || 'general'}
               </Text>
             </View>
           </View>
@@ -300,14 +301,14 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
         <View style={HistoryDetailStyles.infoRow}>
           <Text style={HistoryDetailStyles.infoLabel}>Participants</Text>
           <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap' }}>
-            {debate.participants.map((p, index) => (
+            {conversation.participants.map((p, index) => (
               <React.Fragment key={p.userId}>
                 <TouchableOpacity
                   onPress={() => navigation.navigate('Profile', { userId: p.userId })}
                 >
                   <Text style={HistoryDetailStyles.participantName}>{p.username}</Text>
                 </TouchableOpacity>
-                {index < debate.participants.length - 1 && (
+                {index < conversation.participants.length - 1 && (
                   <Text style={HistoryDetailStyles.participantSeparator}>, </Text>
                 )}
               </React.Fragment>
@@ -317,24 +318,24 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
 
         <View style={HistoryDetailStyles.infoRow}>
           <Text style={HistoryDetailStyles.infoLabel}>Duration</Text>
-          <Text style={HistoryDetailStyles.infoValue}>{formatDuration(debate.duration)}</Text>
+          <Text style={HistoryDetailStyles.infoValue}>{formatDuration(conversation.duration)}</Text>
         </View>
 
         <View style={[HistoryDetailStyles.infoRow, HistoryDetailStyles.infoRowLast]}>
           <Text style={HistoryDetailStyles.infoLabel}>Date</Text>
-          <Text style={HistoryDetailStyles.infoValue}>{formatDate(debate.startedAt)}</Text>
+          <Text style={HistoryDetailStyles.infoValue}>{formatDate(conversation.startedAt)}</Text>
         </View>
 
         <TouchableOpacity
           style={HistoryDetailStyles.viewLogBtn}
           onPress={() => {
-            const opponent = debate.participants.find(p => p.userId !== currentUser?._id)?.username || 'Unknown';
-            navigation.navigate('Debate', {
-              roomId: debate.roomId,
-              topic: debate.topic,
+            const opponent = conversation.participants.find(p => p.userId !== currentUser?._id)?.username || 'Unknown';
+            navigation.navigate('Conversation', {
+              roomId: conversation.roomId,
+              topic: conversation.topic,
               opponent: opponent,
               isHistory: true,
-              messages: debate.messages,
+              messages: conversation.messages,
             });
           }}
         >
@@ -357,7 +358,7 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
               disabled={requestingAnalysis}
             >
               <Text style={HistoryDetailStyles.analyzeBtnText}>
-                {requestingAnalysis ? '⏳ Analyzing...' : '🔬 Analyze Debate'}
+                {requestingAnalysis ? '⏳ Analyzing...' : '🔬 Analyze Conversation'}
               </Text>
             </TouchableOpacity>
           ) : (
@@ -376,10 +377,10 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
       <View style={HistoryDetailStyles.exportBox}>
         <Text style={HistoryDetailStyles.exportTitle}>📤 Export to Forum</Text>
         <Text style={HistoryDetailStyles.exportSubtitle}>
-          Share this debate with the community
+          Share this conversation with the community
         </Text>
 
-        {(!debate.exportRequested || debate.exportRequested.status === 'none') && !debate.exportedBy && (
+        {(!conversation.exportRequested || conversation.exportRequested.status === 'none') && !conversation.exportedBy && (
           <TouchableOpacity
             style={HistoryDetailStyles.btn}
             onPress={handleExportRequest}
@@ -388,13 +389,13 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
           </TouchableOpacity>
         )}
 
-        {debate.exportRequested?.status === 'pending' && (
+        {conversation.exportRequested?.status === 'pending' && (
           <>
             <Text style={HistoryDetailStyles.exportTimer}>
               ⏳ Export requested by {requesterUsername}
             </Text>
             
-            {debate.exportConsent?.map((consent) => {
+            {conversation.exportConsent?.map((consent) => {
               if (consent.userId === currentUser?._id && consent.respondedAt) {
                 return (
                   <Text key={consent.userId} style={HistoryDetailStyles.statusText}>
@@ -405,10 +406,10 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
               return null;
             })}
             
-            {debate.exportConsent?.map((consent) => {
-              const user = debate.participants.find(p => p.userId === consent.userId);
+            {conversation.exportConsent?.map((consent) => {
+              const user = conversation.participants.find(p => p.userId === consent.userId);
               if (user && 
-                  consent.userId !== debate.exportRequested?.requestedBy &&
+                  consent.userId !== conversation.exportRequested?.requestedBy &&
                   !consent.respondedAt &&
                   consent.userId === currentUser?._id) {
                 return (
@@ -433,24 +434,24 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
             
             {isRequester && (
               <Text style={HistoryDetailStyles.statusText}>
-                ⏳ Waiting for {debate.participants.find(p => p.userId !== debate.exportRequested?.requestedBy)?.username || 'the other participant'} to respond...
+                ⏳ Waiting for {conversation.participants.find(p => p.userId !== conversation.exportRequested?.requestedBy)?.username || 'the other participant'} to respond...
               </Text>
             )}
           </>
         )}
 
-        {debate.exportRequested?.status === 'approved' && (
+        {conversation.exportRequested?.status === 'approved' && (
           <>
             <Text style={HistoryDetailStyles.exportSuccess}>✅ Export approved!</Text>
-            {isRequester && !debate.exportedBy && (
+            {isRequester && !conversation.exportedBy && (
               <TouchableOpacity
                 style={[HistoryDetailStyles.btn, { marginTop: 10 }]}
                 onPress={() => {
                   navigation.navigate('CreateForumPost', {
-                    roomId: debate.roomId,
-                    participants: debate.participants,
-                    topic: debate.topic,
-                    postType: 'debate'
+                    roomId: conversation.roomId,
+                    participants: conversation.participants,
+                    topic: conversation.topic,
+                    postType: 'conversation'
                   });
                 }}
               >
@@ -465,19 +466,19 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
           </>
         )}
 
-        {debate.exportRequested?.status === 'rejected' && (
+        {conversation.exportRequested?.status === 'rejected' && (
           <Text style={HistoryDetailStyles.exportRejected}>❌ Export was rejected.</Text>
         )}
 
-        {debate.exportRequested?.status === 'expired' && (
+        {conversation.exportRequested?.status === 'expired' && (
           <Text style={HistoryDetailStyles.exportRejected}>
             ⏰ Export request expired (48-hour window passed).
           </Text>
         )}
 
-        {debate.exportedBy && (
+        {conversation.exportedBy && (
           <Text style={HistoryDetailStyles.exportSuccess}>
-            📤 Exported by {debate.exportedBy} on {formatDate(debate.exportedAt || '')}
+            📤 Exported by {conversation.exportedBy} on {formatDate(conversation.exportedAt || '')}
           </Text>
         )}
       </View>

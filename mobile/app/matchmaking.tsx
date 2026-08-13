@@ -3,7 +3,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { View, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { Text } from '../app/components/Text';
 import { connectSocket, getMe } from '../services/api';
-import { useDebate } from './context/DebateContext';
+import { useConversation } from './context/ConversationContext';
 import { Colors, MatchmakingStyles } from './styles';
 import { Socket } from 'socket.io-client';
 
@@ -12,7 +12,7 @@ export default function MatchmakingScreen({ route, navigation }: any) {
   const [queueStatus, setQueueStatus] = useState('Loading...');
   const socketRef = useRef<Socket | null>(null);
   const userRef = useRef<any>(null);
-  const { setIsInDebate } = useDebate();
+  const { setIsInConversation } = useConversation();
 
   useEffect(() => {
     init();
@@ -49,10 +49,10 @@ export default function MatchmakingScreen({ route, navigation }: any) {
 
       socket.on('matchFound', (data: any) => {
         console.log('🎯 Match found!');
-        setQueueStatus('Match found! Entering debate...');
-        setIsInDebate(true);
+        setQueueStatus('Match found! Entering conversation...');
+        setIsInConversation(true);
         setTimeout(() => {
-          navigation.replace('Debate', {
+          navigation.replace('Conversation', {
             roomId: data.roomId,
             topic: data.topic,
             opponent: data.opponent

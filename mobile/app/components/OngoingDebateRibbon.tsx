@@ -1,9 +1,9 @@
-// mobile/app/components/OngoingDebateRibbon.tsx
+// mobile/app/components/OngoingConversationRibbon.tsx
 import React from 'react';
 import { View, TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useDebate } from '../context/DebateContext';
+import { useConversation } from '../context/ConversationContext';
 import { Colors } from '../styles';
 
 type RootStackParamList = {
@@ -16,24 +16,24 @@ type RootStackParamList = {
   Profile: { userId?: string } | undefined;
   Topics: undefined;
   Matchmaking: undefined;
-  Debate: { roomId: string; topic: any; opponent: string | null } | undefined;
+  Conversation: { roomId: string; topic: any; opponent: string | null } | undefined;
   HistoryDetail: undefined;
   CreateForumPost: undefined;
 };
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
-export default function OngoingDebateRibbon() {
+export default function OngoingConversationRibbon() {
   const navigation = useNavigation<NavigationProp>();
-  const { isInDebate, debateRoomId, debateTopic, debateOpponent } = useDebate();
+  const { isInConversation, conversationRoomId, conversationTopic, conversationOpponent } = useConversation();
 
-  if (!isInDebate || !debateRoomId || !debateTopic || !debateOpponent) return null;
+  if (!isInConversation || !conversationRoomId || !conversationTopic || !conversationOpponent) return null;
 
   const handlePress = () => {
-    navigation.navigate('Debate', {
-      roomId: debateRoomId,
-      topic: debateTopic,
-      opponent: debateOpponent,
+    navigation.navigate('Conversation', {
+      roomId: conversationRoomId,
+      topic: conversationTopic,
+      opponent: conversationOpponent,
     });
   };
 
@@ -42,7 +42,7 @@ export default function OngoingDebateRibbon() {
       <View style={styles.content}>
         <Text style={styles.icon}>🔴</Text>
         <Text style={styles.text} numberOfLines={1}>
-          Ongoing Debate - Click to return
+          Ongoing Conversation - Click to return
         </Text>
         <Text style={styles.arrow}>▶</Text>
       </View>

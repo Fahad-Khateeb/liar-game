@@ -5,7 +5,7 @@ import { Text } from '../app/components/Text';
 import { useFocusEffect } from '@react-navigation/native';
 import { getSelectedTopic } from '../services/api';
 import { Colors, HomeStyles } from './styles';
-import { useDebate } from './context/DebateContext';
+import { useConversation } from './context/ConversationContext';
 import DurationPicker from './durationPicker';
 import RibbonButton from './components/RibbonButton';
 import Sidebar from './components/Sidebar';
@@ -18,7 +18,7 @@ export default function HomeScreen({ navigation }: any) {
   const [selectedDuration, setSelectedDuration] = useState(300);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [gameMode, setGameMode] = useState<GameMode>('classic');
-  const { isInDebate, debateRoomId, debateTopic, debateOpponent } = useDebate();
+  const { isInConversation, conversationRoomId, conversationTopic, conversationOpponent } = useConversation();
   const { isAuthenticated, isLoading, user } = useAuth();
 
   useFocusEffect(
@@ -32,9 +32,9 @@ export default function HomeScreen({ navigation }: any) {
     setSelectedTopic(topic);
   };
 
-  const handleStartDebate = () => {
+  const handleStartConversation = () => {
     if (!isAuthenticated) {
-      Alert.alert('Login Required', 'Please login to start a debate');
+      Alert.alert('Login Required', 'Please login to start a conversation');
       return;
     }
     if (!selectedTopic) {
@@ -60,22 +60,22 @@ export default function HomeScreen({ navigation }: any) {
     );
   }
 
-  if (isInDebate) {
+  if (isInConversation) {
     return (
       <View style={HomeStyles.container}>
         <RibbonButton onPress={() => setSidebarOpen(true)} />
         <View style={HomeStyles.ongoingContainer}>
           <Text style={HomeStyles.ongoingIcon}>🔴</Text>
-          <Text style={HomeStyles.ongoingTitle}>Ongoing Debate</Text>
+          <Text style={HomeStyles.ongoingTitle}>Ongoing Conversation</Text>
           <TouchableOpacity 
             style={HomeStyles.ongoingBtn}
-            onPress={() => navigation.navigate('Debate', {
-              roomId: debateRoomId,
-              topic: debateTopic,
-              opponent: debateOpponent,
+            onPress={() => navigation.navigate('Conversation', {
+              roomId: conversationRoomId,
+              topic: conversationTopic,
+              opponent: conversationOpponent,
             })}
           >
-            <Text style={HomeStyles.ongoingBtnText}>🔙 Return to Debate</Text>
+            <Text style={HomeStyles.ongoingBtnText}>🔙 Return to Conversation</Text>
           </TouchableOpacity>
         </View>
         <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} navigation={navigation} currentScreen="Home" />
@@ -120,9 +120,9 @@ export default function HomeScreen({ navigation }: any) {
       </View>
 
       <View style={HomeStyles.btnWrap}>
-        <TouchableOpacity style={[HomeStyles.btnPrimary, !isAuthenticated && HomeStyles.btnDisabled]} onPress={handleStartDebate} disabled={!isAuthenticated}>
+        <TouchableOpacity style={[HomeStyles.btnPrimary, !isAuthenticated && HomeStyles.btnDisabled]} onPress={handleStartConversation} disabled={!isAuthenticated}>
           <Text style={HomeStyles.btnText}>
-            {!isAuthenticated ? '🔒 Login to Start' : (selectedTopic ? '⚡ Start Debate' : '📚 Select Topic')}
+            {!isAuthenticated ? '🔒 Login to Start' : (selectedTopic ? '⚡ Start Conversation' : '📚 Select Topic')}
           </Text>
         </TouchableOpacity>
 

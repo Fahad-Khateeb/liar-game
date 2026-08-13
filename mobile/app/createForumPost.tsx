@@ -3,12 +3,12 @@ import React, { useEffect, useState } from 'react';
 import { View, TextInput, TouchableOpacity, Alert, ActivityIndicator, ScrollView } from 'react-native';
 import { Text } from '../app/components/Text';
 import { apiRequest } from '../services/api';
-import { getDebateLog } from '../services/localStorage';
+import { getConversationLog } from '../services/localStorage';
 import { Colors, CreatePostStyles } from './styles';
 import { getCategoryColor } from './utils/categoryColors';
 import * as Clipboard from 'expo-clipboard';
 
-type PostType = 'debate' | 'general' | 'challenge';
+type PostType = 'conversation' | 'general' | 'challenge';
 
 export default function CreateForumPostScreen({ route, navigation }: any) {
   const { roomId, participants, topic, postType = 'general' } = route.params || {};
@@ -20,21 +20,21 @@ export default function CreateForumPostScreen({ route, navigation }: any) {
   const [checking, setChecking] = useState(true);
   const [canShare, setCanShare] = useState(false);
 
-  const isDebatePost = selectedType === 'debate';
+  const isConversationPost = selectedType === 'conversation';
 
   useEffect(() => {
-    if (roomId && isDebatePost) {
+    if (roomId && isConversationPost) {
       checkIfShareable();
       loadLog();
     } else {
       setChecking(false);
       setCanShare(true);
     }
-  }, [roomId, isDebatePost]);
+  }, [roomId, isConversationPost]);
 
   const getTypeLabel = (type: PostType): string => {
     switch (type) {
-      case 'debate': return '🎯 Debate Log';
+      case 'conversation': return '🎯 Conversation Log';
       case 'general': return '💬 General Discussion';
       case 'challenge': return '🏆 Challenge';
       default: return 'General';
@@ -43,15 +43,15 @@ export default function CreateForumPostScreen({ route, navigation }: any) {
 
   const getTypeDescription = (type: PostType): string => {
     switch (type) {
-      case 'debate': return 'Share a debate log with the community';
+      case 'conversation': return 'Share a conversation log with the community';
       case 'general': return 'Start a general discussion topic';
-      case 'challenge': return 'Challenge mode debate (coming soon)';
+      case 'challenge': return 'Challenge mode conversation (coming soon)';
       default: return '';
     }
   };
 
   const loadLog = async () => {
-    const log = await getDebateLog(roomId);
+    const log = await getConversationLog(roomId);
     if (log) {
       const logText = log.messages.map((m: any) => 
         `[${new Date(m.timestamp).toLocaleTimeString()}] ${m.username}: ${m.text}`
@@ -64,13 +64,13 @@ export default function CreateForumPostScreen({ route, navigation }: any) {
     try {
       const data = await apiRequest(`/api/forum/posts/check/${roomId}`, 'GET');
       if (data.exists) {
-        Alert.alert('Already Shared', 'This debate has already been posted to the forum.');
+        Alert.alert('Already Shared', 'This conversation has already been posted to the forum.');
         navigation.goBack();
       } else {
         setCanShare(true);
       }
     } catch (error) {
-      Alert.alert('Error', 'Failed to check debate status');
+      Alert.alert('Error', 'Failed to check conversation status');
       navigation.goBack();
     } finally {
       setChecking(false);
@@ -91,24 +91,24 @@ export default function CreateForumPostScreen({ route, navigation }: any) {
       type: selectedType,
     };
 
-    // ✅ Only include debateLog for debate posts
-    if (selectedType === 'debate' && roomId) {
-      const log = await getDebateLog(roomId);
+    // ✅ Only include conversationLog for conversation posts
+    if (selectedType === 'conversation' && roomId) {
+      const log = await getConversationLog(roomId);
       if (!log) {
-        Alert.alert('Error', 'Debate log not found locally');
+        Alert.alert('Error', 'Conversation log not found locally');
         setLoading(false);
         return;
       }
       payload.roomId = roomId;
-      payload.debateLog = {
+      payload.conversationLog = {
         topic: log.topic,
         participants: log.participants,
         duration: log.duration
       };
     } else {
-      // ✅ For general posts, generate roomId and DON'T send debateLog
+      // ✅ For general posts, generate roomId and DON'T send conversationLog
       payload.roomId = `general_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
-      // ✅ Do NOT include debateLog for general posts
+      // ✅ Do NOT include conversationLog for general posts
     }
 
     console.log('📤 Sending payload:', JSON.stringify(payload, null, 2));
@@ -129,7 +129,7 @@ export default function CreateForumPostScreen({ route, navigation }: any) {
       <View style={CreatePostStyles.loading}>
         <ActivityIndicator size="large" color={Colors.primary} />
         <Text style={CreatePostStyles.loadingText}>
-          {checking ? 'Checking debate...' : 'Creating post...'}
+          {checking ? 'Checking conversation...' : 'Creating post...'}
         </Text>
       </View>
     );
@@ -143,13 +143,13 @@ export default function CreateForumPostScreen({ route, navigation }: any) {
     <ScrollView style={{ flex: 1, backgroundColor: Colors.background }}>
       <View style={CreatePostStyles.container}>
         <Text style={CreatePostStyles.title}>
-          {isDebatePost ? 'Share Debate Log' : 'New Post'}
+          {isConversationPost ? 'Share Conversation Log' : 'New Post'}
         </Text>
 
         {/* Post Type Selector */}
         <View style={CreatePostStyles.typeSelector}>
-          {['general', 'challenge', 'debate'].map((type) => {
-            const isDisabled = type === 'debate' && !roomId;
+          {['general', 'challenge', 'conversation'].map((type) => {
+            const isDisabled = type === 'conversation' && !roomId;
             return (
               <TouchableOpacity
                 key={type}
@@ -160,7 +160,7 @@ export default function CreateForumPostScreen({ route, navigation }: any) {
                 ]}
                 onPress={() => {
                   if (isDisabled) {
-                    Alert.alert('Not Available', 'Debate logs can only be shared from history.');
+                    Alert.alert('Not Available', 'Conversation logs can only be shared from history.');
                     return;
                   }
                   setSelectedType(type as PostType);
@@ -182,10 +182,10 @@ export default function CreateForumPostScreen({ route, navigation }: any) {
           {getTypeDescription(selectedType)}
         </Text>
 
-        {/* Debate Info (only for debate posts) */}
-        {isDebatePost && roomId && topic && (
+        {/* Conversation Info (only for conversation posts) */}
+        {isConversationPost && roomId && topic && (
           <View style={CreatePostStyles.infoBox}>
-            <Text style={CreatePostStyles.infoLabel}>📜 Debate Topic</Text>
+            <Text style={CreatePostStyles.infoLabel}>📜 Conversation Topic</Text>
             <Text style={[CreatePostStyles.infoTitle, { color: getCategoryColor(topic?.category) }]}>
               {topic?.title || 'Unknown Topic'}
             </Text>
@@ -217,21 +217,21 @@ export default function CreateForumPostScreen({ route, navigation }: any) {
           numberOfLines={6}
         />
 
-        {isDebatePost && fullLog && (
+        {isConversationPost && fullLog && (
           <View style={CreatePostStyles.logBox}>
-            <Text style={CreatePostStyles.logLabel}>📜 Debate Log included</Text>
+            <Text style={CreatePostStyles.logLabel}>📜 Conversation Log included</Text>
             <Text style={CreatePostStyles.logText}>
-              The full debate transcript will be attached to this post automatically.
+              The full conversation transcript will be attached to this post automatically.
             </Text>
             <TouchableOpacity 
               style={CreatePostStyles.previewBtn}
               onPress={() => {
-                Alert.alert('📜 Debate Log', fullLog, [
+                Alert.alert('📜 Conversation Log', fullLog, [
                   { 
                     text: 'Copy', 
                     onPress: async () => {
                       await Clipboard.setStringAsync(fullLog);
-                      Alert.alert('Copied!', 'Debate log copied to clipboard.');
+                      Alert.alert('Copied!', 'Conversation log copied to clipboard.');
                     }
                   },
                   { text: 'OK' }
@@ -249,7 +249,7 @@ export default function CreateForumPostScreen({ route, navigation }: any) {
           disabled={!title.trim() || loading}
         >
           <Text style={CreatePostStyles.btnText}>
-            {isDebatePost ? 'Share to Forum' : 'Publish Post'}
+            {isConversationPost ? 'Share to Forum' : 'Publish Post'}
           </Text>
         </TouchableOpacity>
 
