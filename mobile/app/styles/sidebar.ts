@@ -81,7 +81,7 @@ export const SidebarStyles = StyleSheet.create({
     paddingTop: 20,
   },
   logoutText: {
-    color: Colors.error || '#ff4444',
+    color: Colors.error,
     fontSize: 16,
   },
   ribbonButton: {
