@@ -3,7 +3,7 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import User from '../models/User';
-import DebateHistory from '../models/DebateHistory';
+import ConversationHistory from '../models/ConversationHistory';
 import { config } from '../config';
 
 
@@ -28,7 +28,7 @@ export const register = async (req: Request, res: Response) => {
       user: {
         id: user._id,
         username: user.username,
-        totalDebates: user.totalDebates || 0
+        totalConversations: user.totalConversations || 0
       }
     });
   } catch (error) {
@@ -62,7 +62,7 @@ export const login = async (req: Request, res: Response) => {
       user: {
         id: user._id,
         username: user.username,
-        totalDebates: user.totalDebates || 0
+        totalConversations: user.totalConversations || 0
       }
     });
   } catch (error) {
@@ -78,23 +78,23 @@ export const getMe = async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    // ✅ Get total debates (completed only)
-    const totalDebates = await DebateHistory.countDocuments({
+    // ✅ Get total conversations (completed only)
+    const totalConversations = await ConversationHistory.countDocuments({
       'participants.userId': req.userId,
       status: 'completed'
     });
 
-    // ✅ Get top topics (from completed debates)
-    const debates = await DebateHistory.find({
+    // ✅ Get top topics (from completed conversations)
+    const conversations = await ConversationHistory.find({
       'participants.userId': req.userId,
       status: 'completed'
     }).select('topic');
 
     // Count topics
     const topicCount: { [key: string]: { name: string; count: number } } = {};
-    debates.forEach(debate => {
-      const topicId = debate.topic.id;
-      const topicName = debate.topic.title;
+    conversations.forEach(conversation => {
+      const topicId = conversation.topic.id;
+      const topicName = conversation.topic.title;
       if (topicCount[topicId]) {
         topicCount[topicId].count++;
       } else {
@@ -109,7 +109,7 @@ export const getMe = async (req: Request, res: Response) => {
 
     res.json({
       ...user.toObject(),
-      totalDebates,
+      totalConversations,
       topTopics
     });
   } catch (error) {
