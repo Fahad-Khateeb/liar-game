@@ -1,7 +1,8 @@
+// mobile/app/register.tsx
 import React, { useState } from 'react';
 import { View, TextInput, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { Text } from '../app/components/Text';
-import { register, setAuthToken } from '../services/api';
+import { register as apiRegister } from '../services/api';
 import { useAuth } from '../app/context/AuthContext';
 import { Colors, AuthStyles } from './styles';
 
@@ -10,7 +11,7 @@ export default function RegisterScreen({ navigation }: any) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const { refreshAuth } = useAuth();
+  const { login } = useAuth();
 
   const handleRegister = async () => {
     if (!username || !password) {
@@ -27,11 +28,15 @@ export default function RegisterScreen({ navigation }: any) {
     }
     setLoading(true);
     try {
-      const data = await register(username, password);
-      await setAuthToken(data.token);
-      await refreshAuth();
+      const data = await apiRegister(username, password);
+      if (data.token && data.user) {
+        await login(data.token, { id: data.user.id, username: data.user.username });
+        setTimeout(() => {
+          navigation.replace('Home');
+        }, 100);
+      }
     } catch (error: any) {
-      Alert.alert('Registration Failed', error.message);
+      Alert.alert('Registration Failed', error.message || 'Registration failed');
     } finally {
       setLoading(false);
     }

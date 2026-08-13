@@ -1,27 +1,33 @@
-// login.tsx
+// mobile/app/login.tsx
 import React, { useState } from 'react';
 import { View, TextInput, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { Text } from '../app/components/Text';
-import { login } from '../services/api';
-import { useAuth } from '../app/context/AuthContext';
+import { login as apiLogin } from '../services/api';
+import { useAuth } from './context/AuthContext';
 import { Colors, AuthStyles } from './styles';
 
 export default function LoginScreen({ navigation }: any) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const { refreshAuth } = useAuth();
+  const { login } = useAuth();
 
   const handleLogin = async () => {
     if (!username || !password) {
       Alert.alert('Error', 'Please fill in all fields');
       return;
     }
-    
+
     setLoading(true);
     try {
-      await login(username, password);
-      await refreshAuth();
+      const data = await apiLogin(username, password);
+      if (data.token && data.user) {
+        await login(data.token, { id: data.user.id, username: data.user.username });
+        // Delay navigation to ensure navigation container is ready
+        setTimeout(() => {
+          navigation.replace('Home');
+        }, 100);
+      }
     } catch (error: any) {
       Alert.alert('Login Failed', error.message || 'Invalid credentials');
     } finally {
