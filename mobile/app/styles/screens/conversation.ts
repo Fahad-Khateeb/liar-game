@@ -1,10 +1,10 @@
-// styles/screens/debate.ts
+// styles/screens/conversation.ts
 import { StyleSheet } from 'react-native';
 import { Colors } from '../colors';
 
-export const DebateStyles = StyleSheet.create({
+export const ConversationStyles = StyleSheet.create({
   // ============================================================
-  // DEBATE SCREEN (debate.tsx)
+  // DEBATE SCREEN (conversation.tsx)
   // ============================================================
   
   // ----- Container -----
