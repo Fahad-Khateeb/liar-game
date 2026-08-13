@@ -1,7 +1,8 @@
+// mobile/app/components/Sidebar.tsx
 import React from 'react';
 import { View, Text, TouchableOpacity, Alert } from 'react-native';
 import { SidebarStyles } from '../styles/sidebar';
-import { clearSelectedTopic, removeAuthToken } from '../../services/api';
+import { clearSelectedTopic } from '../../services/api';
 import { useAuth } from '../context/AuthContext';
 import { CommonActions } from '@react-navigation/native';
 
@@ -13,7 +14,7 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ isOpen, onClose, navigation, currentScreen }: SidebarProps) {
-  const { refreshAuth } = useAuth();
+  const { logout } = useAuth();
 
   if (!isOpen) return null;
 
@@ -40,27 +41,21 @@ export default function Sidebar({ isOpen, onClose, navigation, currentScreen }: 
           style: 'destructive',
           onPress: async () => {
             await clearSelectedTopic();
-            await removeAuthToken();
-            await refreshAuth();
+            await logout();
             onClose();
+            setTimeout(() => {
+              navigation.replace('Login');
+            }, 100);
           }
         }
       ]
-    );
-    navigation.dispatch(
-      CommonActions.reset({
-        index: 0,
-        routes: [{ name: 'Login' }],
-      })
     );
   };
 
   return (
     <>
-      {/* Overlay */}
       <TouchableOpacity style={SidebarStyles.overlay} activeOpacity={1} onPress={onClose} />
       
-      {/* Sidebar */}
       <View style={SidebarStyles.container}>
         <View style={SidebarStyles.header}>
           <Text style={SidebarStyles.title}>Liar Game</Text>
