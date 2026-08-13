@@ -212,11 +212,5 @@ export const DebateStyles = StyleSheet.create({
     color: '#ffffff',
     fontWeight: 'bold',
     fontSize: 14,
-  },
-
-  btnText: {
-    color: Colors.text,
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
+  }
 });
