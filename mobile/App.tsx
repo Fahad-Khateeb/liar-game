@@ -4,8 +4,8 @@ import { NavigationContainer, useNavigationContainerRef } from '@react-navigatio
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthProvider, useAuth } from './app/context/AuthContext';
 import NotificationManager from './app/components/NotificationManager';
-import { DebateProvider, useDebate } from './app/context/DebateContext';
-import OngoingDebateRibbon from './app/components/OngoingDebateRibbon';
+import { ConversationProvider, useConversation } from './app/context/ConversationContext';
+import OngoingConversationRibbon from './app/components/OngoingConversationRibbon';
 
 // Screens
 import LoginScreen from './app/login';
@@ -13,7 +13,7 @@ import RegisterScreen from './app/register';
 import HomeScreen from './app/index';
 import TopicsScreen from './app/topics';
 import MatchmakingScreen from './app/matchmaking';
-import DebateScreen from './app/debate';
+import ConversationScreen from './app/conversation';
 import HistoryScreen from './app/history';
 import HistoryDetailScreen from './app/historyDetail';
 import ForumScreen from './app/forum';
@@ -26,7 +26,7 @@ const Stack = createNativeStackNavigator();
 
 function RootNavigator({ navigationRef }: any) {
   const { isAuthenticated, isLoading, setNavigationReady } = useAuth();
-  const { isInDebate } = useDebate();
+  const { isInConversation } = useConversation();
   const [currentRoute, setCurrentRoute] = useState<string | null>(null);
 
   useEffect(() => {
@@ -62,7 +62,7 @@ function RootNavigator({ navigationRef }: any) {
             <Stack.Screen name="Profile" component={ProfileScreen} />
             <Stack.Screen name="Topics" component={TopicsScreen} />
             <Stack.Screen name="Matchmaking" component={MatchmakingScreen} />
-            <Stack.Screen name="Debate" component={DebateScreen} />
+            <Stack.Screen name="Conversation" component={ConversationScreen} />
             <Stack.Screen name="HistoryDetail" component={HistoryDetailScreen} />
             <Stack.Screen name="CreateForumPost" component={CreateForumPostScreen} />
             <Stack.Screen name="Analysis" component={AnalysisScreen} />
@@ -70,8 +70,8 @@ function RootNavigator({ navigationRef }: any) {
         )}
       </Stack.Navigator>
       {isAuthenticated && <NotificationManager navigation={navigationRef} />}
-      {isAuthenticated && isInDebate && currentRoute !== 'Debate' && (
-        <OngoingDebateRibbon />
+      {isAuthenticated && isInConversation && currentRoute !== 'Conversation' && (
+        <OngoingConversationRibbon />
       )}
     </NavigationContainer>
   );
@@ -81,9 +81,9 @@ export default function App() {
   const navigationRef = useNavigationContainerRef();
   return (
     <AuthProvider>
-      <DebateProvider>
+      <ConversationProvider>
         <RootNavigator navigationRef={navigationRef} />
-      </DebateProvider>
+      </ConversationProvider>
     </AuthProvider>
   );
 }
