@@ -214,6 +214,11 @@ export const HomeStyles = StyleSheet.create({
     borderColor: Colors.border,
   },
 
+  btnDisabled: {
+    opacity: 0.5,
+    backgroundColor: Colors.textSecondary,
+  },
+
   btnText: {
     color: Colors.text,
     fontSize: 16,
@@ -236,14 +241,6 @@ export const HomeStyles = StyleSheet.create({
     paddingHorizontal: 20,
   },
 
-  ongoingSubtitle: {
-    fontSize: 16,
-    color: Colors.textSecondary,
-    textAlign: 'center',
-    marginBottom: 24,
-    paddingHorizontal: 20,
-  },
-
   ongoingIcon: {
     fontSize: 48,
     marginBottom: 16,
@@ -254,20 +251,6 @@ export const HomeStyles = StyleSheet.create({
     fontWeight: 'bold',
     color: Colors.primary,
     marginBottom: 8,
-  },
-
-  ongoingTopic: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: Colors.text,
-    textAlign: 'center',
-    marginBottom: 4,
-  },
-
-  ongoingOpponent: {
-    fontSize: 16,
-    color: Colors.textSecondary,
-    marginBottom: 24,
   },
 
   ongoingBtn: {
