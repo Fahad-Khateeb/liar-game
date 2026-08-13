@@ -16,18 +16,6 @@ export const MatchmakingStyles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  loading: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: Colors.background,
-  },
-
-  loadingText: {
-    color: Colors.text,
-    fontSize: 18,
-  },
-
   // ----- Queue Box -----
   queueBox: {
     alignItems: 'center',
