@@ -5,54 +5,50 @@ export interface IUserStatistics extends Document {
   userId: string;
   username: string;
   
-  // Overall stats
   totalDebates: number;
   totalMessages: number;
+  averageMessagesPerDebate: number;
   averageWordsPerMessage: number;
+  completionRate: number;
   
-  // Style distribution
-  styleDistribution: {
-    persuasive: number;
-    exploratory: number;
-    collaborative: number;
-    defensive: number;
-  };
-  
-  // Linguistic averages
   averageFeatures: {
-    vocabularyRichness: number;
-    lexicalDensity: number;
     firstPersonPronoun: number;
     secondPersonPronoun: number;
     thirdPersonPronoun: number;
+    hedges: number;
+    emphatics: number;
+    certainty: number;
+    conditionals: number;
   };
   
-  // Trends (for charts)
   trends: {
     dates: Date[];
-    effectivenessScores: number[];
-    vocabularyScores: number[];
-    styleConfidences: number[];
+    messageCounts: number[];
+  };
+
+  segmentation: {
+    early: {
+      debates: number;
+    };
+    mid: {
+      debates: number;
+    };
+    late: {
+      debates: number;
+    };
   };
   
-  // Recent improvements
-  recentStrengths: string[];
-  recentImprovements: string[];
-  
-  // Achievement tracking
-  achievements: Array<{
-    type: string;
-    earnedAt: Date;
-    description: string;
-  }>;
-  
-  // For thesis research
   researchData: {
     totalAnalyzedDebates: number;
-    averageEffectiveness: number;
-    mostUsedStyle: string;
-    improvementRate: number; // How much they've improved over time
   };
+  
+  achievements: Array<{
+    type: string;
+    tier: 'bronze' | 'silver' | 'gold' | 'platinum';
+    earnedAt: Date;
+    description: string;
+    icon: string;
+  }>;
   
   createdAt: Date;
   updatedAt: Date;
@@ -64,45 +60,52 @@ const UserStatisticsSchema = new Schema({
   
   totalDebates: { type: Number, default: 0 },
   totalMessages: { type: Number, default: 0 },
+  averageMessagesPerDebate: { type: Number, default: 0 },
   averageWordsPerMessage: { type: Number, default: 0 },
-  
-  styleDistribution: {
-    persuasive: { type: Number, default: 0 },
-    exploratory: { type: Number, default: 0 },
-    collaborative: { type: Number, default: 0 },
-    defensive: { type: Number, default: 0 }
-  },
+  completionRate: { type: Number, default: 0 },
   
   averageFeatures: {
-    vocabularyRichness: { type: Number, default: 0 },
-    lexicalDensity: { type: Number, default: 0 },
     firstPersonPronoun: { type: Number, default: 0 },
     secondPersonPronoun: { type: Number, default: 0 },
-    thirdPersonPronoun: { type: Number, default: 0 }
+    thirdPersonPronoun: { type: Number, default: 0 },
+    hedges: { type: Number, default: 0 },
+    emphatics: { type: Number, default: 0 },
+    certainty: { type: Number, default: 0 },
+    conditionals: { type: Number, default: 0 }
   },
   
   trends: {
     dates: [{ type: Date }],
-    effectivenessScores: [{ type: Number }],
-    vocabularyScores: [{ type: Number }],
-    styleConfidences: [{ type: Number }]
+    messageCounts: [{ type: Number }]
   },
   
-  recentStrengths: [{ type: String }],
-  recentImprovements: [{ type: String }],
-  
-  achievements: [{
-    type: { type: String },
-    earnedAt: { type: Date, default: Date.now },
-    description: { type: String }
-  }],
+  segmentation: {
+    early: {
+      debates: { type: Number, default: 0 },
+    },
+    mid: {
+      debates: { type: Number, default: 0 },
+    },
+    late: {
+      debates: { type: Number, default: 0 },
+    }
+  },
   
   researchData: {
     totalAnalyzedDebates: { type: Number, default: 0 },
-    averageEffectiveness: { type: Number, default: 0 },
-    mostUsedStyle: { type: String, default: 'exploratory' },
-    improvementRate: { type: Number, default: 0 }
   },
+  
+  achievements: [{
+    type: { type: String },
+    tier: { 
+      type: String, 
+      enum: ['bronze', 'silver', 'gold', 'platinum'],
+      default: 'bronze'
+    },
+    earnedAt: { type: Date, default: Date.now },
+    description: { type: String },
+    icon: { type: String }
+  }],
   
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }
