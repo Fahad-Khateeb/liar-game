@@ -1,22 +1,25 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/auth';
-import { AnalysisController } from '../controllers/analysisController';
+import { AnalysisController } from '../controllers/analysis';
 
 const router = Router();
 
-// Request analysis for a debate (authenticated)
+// Request analysis for a debate
 router.post('/analyze/:roomId', authenticate, AnalysisController.requestAnalysis);
 
-// Get analysis by roomId
+// Get analysis by room ID
 router.get('/analysis/:roomId', authenticate, AnalysisController.getAnalysisByRoom);
 
-// Get user's analysis reports (with pagination)
+// Get user's reports
 router.get('/reports', authenticate, AnalysisController.getUserReports);
 
 // Get user statistics
 router.get('/stats', authenticate, AnalysisController.getUserStats);
 
-// Get a specific report by ID
+// Get specific report
 router.get('/report/:reportId', authenticate, AnalysisController.getReport);
+
+// ✅ Health check for analysis service
+router.get('/analysis-health', authenticate, AnalysisController.checkAnalysisHealth);
 
 export default router;
