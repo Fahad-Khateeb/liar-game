@@ -6,7 +6,7 @@
 3. [Data Flow Diagram - Context Level](#3-data-flow-diagram-context-level)
 4. [Data Flow Diagram - Level 1](#4-data-flow-diagram-level-1)
 5. [Use Case Diagram](#5-use-case-diagram)
-6. [Sequence Diagram - Debate Flow](#6-sequence-diagram-debate-flow)
+6. [Sequence Diagram - Conversation Flow](#6-sequence-diagram-conversation-flow)
 7. [Sequence Diagram - NeuroBiber Analysis](#7-sequence-diagram-neurobiber-analysis)
 8. [Sequence Diagram - Forum Export Flow](#8-sequence-diagram-forum-export-flow)
 9. [Component Architecture](#9-component-architecture)
@@ -29,7 +29,7 @@ graph TB
         GW[API Gateway<br/>Express Router]
         SOCK[Socket.io Server]
         AUTH[Authentication<br/>JWT / bcrypt]
-        DEBATE[Debate Engine<br/>Matchmaking & Timer]
+        DEBATE[Conversation Engine<br/>Matchmaking & Timer]
         FORUM[Forum Service<br/>Posts & Comments]
         ANALYZE[Analysis Service<br/>NeuroBiber Integration]
     end
@@ -65,13 +65,13 @@ graph TB
 
 ```mermaid
 erDiagram
-    User ||--o{ DebateHistory : "participates in"
+    User ||--o{ ConversationHistory : "participates in"
     User ||--o{ ForumPost : "creates"
     User ||--o{ ForumComment : "creates"
-    User ||--o{ NeuroBiberReport : "has"
+    User ||--o{ AnalysisReport: "has"
     User ||--o{ UserStatistics : "has"
     
-    DebateHistory ||--o{ ExportConsent : "has"
+    ConversationHistory ||--o{ ExportConsent : "has"
     
     ForumPost ||--o{ ForumComment : "contains"
     
@@ -83,7 +83,7 @@ erDiagram
         datetime createdAt
     }
     
-    DebateHistory {
+    ConversationHistory {
         string roomId PK
         string topic
         string category
@@ -131,7 +131,7 @@ erDiagram
         datetime updatedAt
     }
     
-    NeuroBiberReport {
+    AnalysisReport{
         string _id PK
         string roomId FK
         string userId FK
@@ -145,7 +145,7 @@ erDiagram
     
     UserStatistics {
         string userId PK
-        number totalDebates
+        number totalConversations
         object styleDistribution
         object averageFeatures
         object trends
@@ -200,7 +200,7 @@ graph LR
         A1[User Input] --> A2[Login] --> A3[JWT] --> A4[Access]
     end
     
-    subgraph Debate[Debate Flow]
+    subgraph Conversation[Conversation Flow]
         B1[Select Topic] --> B2[Match] --> B3[Room] --> B4[Timer] --> B5[Messages] --> B6[Save]
     end
     
@@ -236,18 +236,18 @@ flowchart LR
     User --> A4
 ```
 
-### 5.2 Debate & Matchmaking Use Cases
+### 5.2 Conversation & Matchmaking Use Cases
 
 ```mermaid
 flowchart LR
     User((User))
     
-    subgraph Debate["Debate & Matchmaking"]
+    subgraph Conversation["Conversation & Matchmaking"]
         D1[Select Topic]
         D2[Match Opponent]
         D3[Send Messages]
         D4[View Timer]
-        D5[End Debate]
+        D5[End Conversation]
         D6[View History]
         D7[Export Log]
         D8[Consent to Export]
@@ -299,7 +299,7 @@ flowchart LR
 
 ---
 
-## 6. Sequence Diagram - Debate Flow
+## 6. Sequence Diagram - Conversation Flow
 
 ```mermaid
 sequenceDiagram
@@ -307,7 +307,7 @@ sequenceDiagram
     actor User2
     participant App as Mobile App
     participant Socket as Socket.io Server
-    participant Engine as Debate Engine
+    participant Engine as Conversation Engine
     participant DB as MongoDB
     
     User1->>App: Select Topic
@@ -340,8 +340,8 @@ sequenceDiagram
     
     Engine->>Socket: Timer End
     Socket->>App: emit timerEnd
-    App->>User1: Debate Ended
-    App->>User2: Debate Ended
+    App->>User1: Conversation Ended
+    App->>User2: Conversation Ended
     Engine->>DB: Save Transcript
 ```
 
@@ -359,7 +359,7 @@ sequenceDiagram
     
     User->>App: Request Analysis
     App->>Backend: POST /api/analyze/:roomId
-    Backend->>DB: Get Debate Messages
+    Backend->>DB: Get Conversation Messages
     
     alt Messages Found
         Backend->>Backend: Extract User Messages
@@ -431,7 +431,7 @@ graph TB
     
     subgraph "State Management"
         Auth[AuthContext]
-        Debate[DebateContext]
+        Conversation[ConversationContext]
         Local[AsyncStorage]
     end
     
@@ -457,7 +457,7 @@ graph TB
     end
     
     Screens --> Auth
-    Screens --> Debate
+    Screens --> Conversation
     Screens --> Components
     
     Components --> API
@@ -484,20 +484,20 @@ graph TB
 graph TB
     subgraph Collections["Collections"]
         Users[Users Collection]
-        Debates[DebateHistory Collection]
+        Conversations[ConversationHistory Collection]
         Posts[ForumPost Collection]
         Comments[ForumComment Collection]
-        Reports[NeuroBiberReport Collection]
+        Reports[AnalysisReportCollection]
         Stats[UserStatistics Collection]
     end
     
-    Users -->|"1 to many"| Debates
+    Users -->|"1 to many"| Conversations
     Users -->|"1 to many"| Posts
     Users -->|"1 to many"| Comments
     Users -->|"1 to many"| Reports
     Users -->|"1 to 1"| Stats
     
-    Debates -->|"1 to many"| Posts
+    Conversations -->|"1 to many"| Posts
     Posts -->|"1 to many"| Comments
 ```
 

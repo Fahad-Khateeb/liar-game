@@ -39,7 +39,7 @@
 ### Test Strategy
 
 - **Approach**: Agile testing conducted t the end of each sprint
-- **Test Data**: Seeded debate logs with est users
+- **Test Data**: Seeded conversation logs with est users
 - **Coverage**: All functional equirements (FR1-FR12)
 - **Entry Criteria**: Sprint eliverables completed
 - **Exit Criteria**: All critical bugs esolved
@@ -51,7 +51,7 @@
 | Cycle | Sprint | Focus | Status |
 |-------|--------|-------|--------|
 | Cycle 1 | Sprint 1 | Authentication & avigation | ✅ Passed |
-| Cycle 2 | Sprint 2 | Debate & atchmaking | ✅ Passed |
+| Cycle 2 | Sprint 2 | Conversation & atchmaking | ✅ Passed |
 | Cycle 3 | Sprint 3 | History & ersistence | ✅ Passed |
 | Cycle 4 | Sprint 4 | Forum & ommunity | ✅ Passed |
 | Cycle 5 | Sprint 5 | NeuroBiber ntegration | ✅ Passed |
@@ -101,14 +101,14 @@
 
 ---
 
-### 3.2 Debate Tests
+### 3.2 Conversation Tests
 
-#### TC-004: Select Debate Topic
+#### TC-004: Select Conversation Topic
 
 | ID | TC-004 |
 |----|--------|
-| **Title** | Select Debate Topic |
-| **Description** | Verify user can elect a debate topic |
+| **Title** | Select Conversation Topic |
+| **Description** | Verify user can elect a conversation topic |
 | **Preconditions** | User is logged in |
 | **Test Steps** | 1. Tap "Start ebate"<br>2. Browse topics<br>3. Select  topic<br>4. Select duration |
 | **Expected Result** | Topic is elected, proceed to matchmaking |
@@ -133,20 +133,20 @@
 |----|--------|
 | **Title** | Real-time Messaging |
 | **Description** | Verify messages are ent and received in real-time |
-| **Preconditions** | User is in an ctive debate |
+| **Preconditions** | User is in an ctive conversation |
 | **Test Steps** | 1. Type a essage<br>2. Tap Send<br>3. Opponent eceives message<br>4. Receive response |
 | **Expected Result** | Message appears nstantly, opponent receives it |
 | **Actual Result** | Messages delivered n real-time |
 | **Status** | ✅ Pass |
 
-#### TC-007: Debate Timer
+#### TC-007: Conversation Timer
 
 | ID | TC-007 |
 |----|--------|
-| **Title** | Debate Timer |
-| **Description** | Verify timer counts own and ends debate |
-| **Preconditions** | User is in an ctive debate |
-| **Test Steps** | 1. Start debate<br>2. bserve timer countdown<br>3. Wait for imer to reach 0 |
+| **Title** | Conversation Timer |
+| **Description** | Verify timer counts own and ends conversation |
+| **Preconditions** | User is in an ctive conversation |
+| **Test Steps** | 1. Start conversation<br>2. bserve timer countdown<br>3. Wait for imer to reach 0 |
 | **Expected Result** | Timer ends, ebate is concluded, log saved |
 | **Actual Result** | Timer ended, ebate saved |
 | **Status** | ✅ Pass |
@@ -155,15 +155,15 @@
 
 ### 3.3 History & Analysis Tests
 
-#### TC-008: View Debate History
+#### TC-008: View Conversation History
 
 | ID | TC-008 |
 |----|--------|
-| **Title** | View Debate History |
-| **Description** | Verify user can view ast debates |
-| **Preconditions** | Completed debate xists |
-| **Test Steps** | 1. Go to History ab<br>2. View list of debates<br>3. elect a debate |
-| **Expected Result** | Debate list ppears, detail view opens |
+| **Title** | View Conversation History |
+| **Description** | Verify user can view ast conversations |
+| **Preconditions** | Completed conversation xists |
+| **Test Steps** | 1. Go to History ab<br>2. View list of conversations<br>3. elect a conversation |
+| **Expected Result** | Conversation list ppears, detail view opens |
 | **Actual Result** | History displayed orrectly |
 | **Status** | ✅ Pass |
 
@@ -172,9 +172,9 @@
 | ID | TC-009 |
 |----|--------|
 | **Title** | Request NeuroBiber nalysis |
-| **Description** | Verify user can equest AI analysis for a debate |
-| **Preconditions** | Completed debate xists |
-| **Test Steps** | 1. Go to istory<br>2. Select a debate<br>3. Tap Analyze Debate"<br>4. Wait for rocessing |
+| **Description** | Verify user can equest AI analysis for a conversation |
+| **Preconditions** | Completed conversation xists |
+| **Test Steps** | 1. Go to istory<br>2. Select a conversation<br>3. Tap Analyze Conversation"<br>4. Wait for rocessing |
 | **Expected Result** | Analysis ompletes, results displayed |
 | **Actual Result** | Analysis generated uccessfully |
 | **Status** | ✅ Pass |
@@ -185,8 +185,8 @@
 |----|--------|
 | **Title** | View Analysis Results |
 | **Description** | Verify analysis esults display correctly |
-| **Preconditions** | Analysis exists or a debate |
-| **Test Steps** | 1. Go to istory<br>2. Select a debate with nalysis<br>3. Tap "View Analysis" |
+| **Preconditions** | Analysis exists or a conversation |
+| **Test Steps** | 1. Go to istory<br>2. Select a conversation with nalysis<br>3. Tap "View Analysis" |
 | **Expected Result** | Analysis screen hows style, features, strengths |
 | **Actual Result** | Results displayed orrectly |
 | **Status** | ✅ Pass |
@@ -235,13 +235,13 @@
 
 ### 3.5 Export & Profile Tests
 
-#### TC-014: Export Debate Log
+#### TC-014: Export Conversation Log
 
 | ID | TC-014 |
 |----|--------|
-| **Title** | Export Debate Log |
-| **Description** | Verify user can equest export of debate log |
-| **Preconditions** | Completed debate xists |
+| **Title** | Export Conversation Log |
+| **Description** | Verify user can equest export of conversation log |
+| **Preconditions** | Completed conversation xists |
 | **Test Steps** | 1. Go to History etail<br>2. Tap "Request Export"<br>3. ait for opponent consent<br>4. Share to orum |
 | **Expected Result** | Export request ent, consent flow works |
 | **Actual Result** | Export flow works orrectly |
@@ -279,7 +279,7 @@
 
 | Bug ID | Description | Severity | tatus | Target |
 |--------|-------------|----------|-------|--------|
-| BUG-008 | Seeded debate messages not showing in View Log | Low | 🔄 Open | print 6 |
+| BUG-008 | Seeded conversation messages not showing in View Log | Low | 🔄 Open | print 6 |
 | BUG-009 | Profile statistics screen seeds charts | Low | 🔄 Open | Sprint 6 |
 
 ---

@@ -1,12 +1,12 @@
 # 🎭 Liar Game
 
-A mobile application for training critical thinking and communication skills through tructured real-time debates with AI-driven linguistic analysis.
+A mobile application for training critical thinking and communication skills through tructured real-time conversations with AI-driven linguistic analysis.
 
 ---
 
 ## 📱 Overview
 
-Liar Game is a mobile platform where users engage in anonymous 1-on-1 debates to practice ritical thinking, persuasion, and emotional awareness. The app combines real-time chat with I-powered linguistic analysis to provide users with "rough signals" about their communication atterns, complemented by a community forum for peer feedback and reflection.
+Liar Game is a mobile platform where users engage in anonymous 1-on-1 conversations to practice ritical thinking, persuasion, and emotional awareness. The app combines real-time chat with I-powered linguistic analysis to provide users with "rough signals" about their communication atterns, complemented by a community forum for peer feedback and reflection.
 
 ---
 
@@ -16,31 +16,31 @@ Liar Game is a mobile platform where users engage in anonymous 1-on-1 debates to
 
 | Feature | Description |
 |--------|-------------|
-| Real-time Debates | Anonymous matchmaking with live chat and typing indicators |
-| Configurable Timer | Selectable debate durations (10m, 15m, 30m, 1hr, 2hr) |
-| Debate History | View past debates with full transcripts |
-| Local Storage | Debate logs saved locally for privacy and offline access |
-| Ongoing Debate Ribbon | Floating indicator to return to active debates from any screen |
-| Debate Context | Messages persist when navigating away from debates |
+| Real-time Conversations | Anonymous matchmaking with live chat and typing indicators |
+| Configurable Timer | Selectable conversation durations (10m, 15m, 30m, 1hr, 2hr) |
+| Conversation History | View past conversations with full transcripts |
+| Local Storage | Conversation logs saved locally for privacy and offline access |
+| Ongoing Conversation Ribbon | Floating indicator to return to active conversations from any screen |
+| Conversation Context | Messages persist when navigating away from conversations |
 
 ### 💬 Community Forum
 
 | Feature | Description |
 |--------|-------------|
-| Post Types | General discussions, debate logs, and challenge modes |
+| Post Types | General discussions, conversation logs, and challenge modes |
 | Threaded Comments | Reddit-style nested replies with collapsible threads |
 | Voting System | Up/down voting with toggle functionality |
 | Post Management | Edit and delete your own posts |
 | User Profiles | Click on usernames to view user profiles |
-| Category Tags | Color-coded tags for debate topics (Social, Ethical, Technological, ultural, Political) |
+| Category Tags | Color-coded tags for conversation topics (Social, Ethical, Technological, ultural, Political) |
 
 ### 🔐 Authentication & Security
 
 | Feature | Description |
 |--------|-------------|
 | JWT Authentication | Secure token-based authentication |
-| User Profiles | View other users' profiles from forum and debate logs |
-| Export Consent Flow | 48-hour auto-approve for debate exports |
+| User Profiles | View other users' profiles from forum and conversation logs |
+| Export Consent Flow | 48-hour auto-approve for conversation exports |
 
 ### 🧠 AI Linguistic Analysis
 
@@ -75,7 +75,7 @@ liar-game
 │   ├── package-lock.json
 │   ├── package.json
 │   ├── scripts
-│   │   └── generateDebateLogs.ts
+│   │   └── generateConversationLogs.ts
 │   ├── src
 │   │   ├── config
 │   │   │   └── index.ts
@@ -87,10 +87,10 @@ liar-game
 │   │   │   └── auth.ts
 │   │   ├── models
 │   │   │   ├── Analysis.ts
-│   │   │   ├── DebateHistory.ts
+│   │   │   ├── ConversationHistory.ts
 │   │   │   ├── ForumComment.ts
 │   │   │   ├── ForumPost.ts
-│   │   │   ├── NeuroBiberReport.ts
+│   │   │   ├── AnalysisReport.ts
 │   │   │   ├── Topic.ts
 │   │   │   ├── User.ts
 │   │   │   ├── UserStatistics.ts
@@ -114,15 +114,15 @@ liar-game
 │   │   ├── components
 │   │   │   ├── ClickableUsername.tsx
 │   │   │   ├── NotificationManager.tsx
-│   │   │   ├── OngoingDebateRibbon.tsx
+│   │   │   ├── OngoingConversationRibbon.tsx
 │   │   │   ├── RibbonButton.tsx
 │   │   │   ├── Sidebar.tsx
 │   │   │   └── Text.tsx
 │   │   ├── context
 │   │   │   ├── AuthContext.tsx
-│   │   │   └── DebateContext.tsx
+│   │   │   └── ConversationContext.tsx
 │   │   ├── createForumPost.tsx
-│   │   ├── debate.tsx
+│   │   ├── conversation.tsx
 │   │   ├── durationPicker.tsx
 │   │   ├── forum.tsx
 │   │   ├── forumPost.tsx
@@ -140,7 +140,7 @@ liar-game
 │   │   │   │   ├── analysis.ts
 │   │   │   │   ├── auth.ts
 │   │   │   │   ├── createPost.ts
-│   │   │   │   ├── debate.ts
+│   │   │   │   ├── conversation.ts
 │   │   │   │   ├── forum.ts
 │   │   │   │   ├── forumPost.ts
 │   │   │   │   ├── history.ts
@@ -257,8 +257,8 @@ University of Greater Manchester
 - [BiberPlus](https://github.com/davidjurgens/biberplus) – The pure Python toolkit that defines the 96 Biber-style linguistic features and provides the rule-based tagging framework that Neurobiber was trained to replicate.
 - [NeuroBiber Model](https://huggingface.co/Blablablab/neurobiber) – The fine-tuned RoBERTa model (hosted on Hugging Face) that predicts the 96 features in a single forward pass, enabling fast and interpretable analysis.
 - [Expo](https://expo.dev/) – React Native development framework used for building the cross-platform mobile application.
-- [Socket.io](https://socket.io/) – Real-time bidirectional communication library enabling live debate messaging.
-- [MongoDB Atlas](https://www.mongodb.com/atlas) – Cloud database service for storing user data, debate history, forum posts, and analysis reports.
+- [Socket.io](https://socket.io/) – Real-time bidirectional communication library enabling live conversation messaging.
+- [MongoDB Atlas](https://www.mongodb.com/atlas) – Cloud database service for storing user data, conversation history, forum posts, and analysis reports.
 
 ---
 
@@ -271,7 +271,7 @@ University of Greater Manchester
 | Backend | 🟢 Running |
 | Mobile App | 🟢 Functional |
 | Authentication | 🟢 Complete |
-| Debate Engine | 🟢 Complete |
+| Conversation Engine | 🟢 Complete |
 | Community Forum | 🟢 Complete |
 | User Profiles | 🟢 Complete |
 | NeuroBiber AI | 🟢 Complete |
@@ -284,7 +284,7 @@ University of Greater Manchester
 - [ ] Enhanced matchmaking with skill-based pairing
 - [ ] Push notifications for export requests
 - [ ] User badges and achievements
-- [ ] Challenge mode with structured debate missions
+- [ ] Challenge mode with structured conversation missions
 - [ ] Advanced filtering and search for forum posts
 - [ ] Production build optimization
 
