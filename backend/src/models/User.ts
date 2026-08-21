@@ -4,7 +4,6 @@ export interface IUser extends Document {
   username: string;
   password: string;
   createdAt: Date;
-  totalConversations: number;
 }
 
 const UserSchema = new Schema({
@@ -24,10 +23,6 @@ const UserSchema = new Schema({
     type: Date, 
     default: Date.now 
   },
-  totalConversations: { 
-    type: Number, 
-    default: 0 
-  }
 });
 
 export default mongoose.model<IUser>('User', UserSchema);

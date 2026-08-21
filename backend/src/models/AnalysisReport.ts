@@ -11,9 +11,7 @@ import { SocialEmotionalSchema, ISocialEmotionalData } from './SocialEmotionalDa
 
 export interface IAnalysisReport extends Document {
   roomId: string;
-  userId: string;
   username: string;
-  opponentId: string;
   opponentUsername: string;
   
   session: {
@@ -22,6 +20,23 @@ export interface IAnalysisReport extends Document {
     duration: number;
     date: Date;
     mode: 'classic' | 'challenge';
+  };
+
+  challengeData?: {
+    originalPick: string | null;
+    declaredPick: string | null;
+    declaredGuess: string | null;
+    finalPick: string | null;
+    finalGuess: string | null;
+    predictedFinalPick: string | null;
+    predictedFinalGuess: string | null;
+    opponentOriginalPick: string | null;
+    opponentDeclaredPick: string | null;
+    opponentDeclaredGuess: string | null;
+    opponentFinalPick: string | null;
+    opponentFinalGuess: string | null;
+    opponentPredictedFinalPick: string | null;
+    opponentPredictedFinalGuess: string | null;
   };
   
   userMessages: Array<{ text: string; timestamp: Date; position: number }>;
@@ -52,9 +67,7 @@ export interface IAnalysisReport extends Document {
 
 const AnalysisReportSchema = new Schema({
   roomId: { type: String, required: true, index: true },
-  userId: { type: String, required: true, index: true },
   username: { type: String, required: true },
-  opponentId: { type: String, required: true },
   opponentUsername: { type: String, required: true },
   
   session: {
@@ -63,6 +76,23 @@ const AnalysisReportSchema = new Schema({
     duration: { type: Number, required: true },
     date: { type: Date, default: Date.now },
     mode: { type: String, enum: ['classic', 'challenge'], default: 'classic' }
+  },
+
+  challengeData: {
+    originalPick: { type: String, default: null },
+    declaredPick: { type: String, default: null },
+    declaredGuess: { type: String, default: null },
+    finalPick: { type: String, default: null },
+    finalGuess: { type: String, default: null },
+    predictedFinalPick: { type: String, default: null },
+    predictedFinalGuess: { type: String, default: null },
+    opponentOriginalPick: { type: String, default: null },
+    opponentDeclaredPick: { type: String, default: null },
+    opponentDeclaredGuess: { type: String, default: null },
+    opponentFinalPick: { type: String, default: null },
+    opponentFinalGuess: { type: String, default: null },
+    opponentPredictedFinalPick: { type: String, default: null },
+    opponentPredictedFinalGuess: { type: String, default: null },
   },
   
   userMessages: [{

@@ -1,6 +1,6 @@
+// backend/src/models/index.ts
 export { default as AnalysisReport } from './AnalysisReport';
 export { default as User } from './User';
-export { default as ConversationHistory } from './ConversationHistory';
 export { default as ForumPost } from './ForumPost';
 export { default as ForumComment } from './ForumComment';
 export { default as UserStatistics } from './UserStatistics';
