@@ -1,0 +1,152 @@
+// mobile/app/conversation/classic/ClassicScreen.tsx
+import React, { useState, useEffect, useCallback } from 'react';
+import { Alert } from 'react-native';
+import { useConversation } from '../../context/ConversationContext';
+import { ChatLayout, Header, useTimer } from '../shared';
+import { getSocket } from '../../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import { requestConversationAnalysis } from '../../../services/api';
+import { saveReportLocal, saveConversationLog, getConversationLog, updateConversationExportStatus } from '../../../services/localStorage';
+import { apiRequest } from '../../../services/api';
+
+export default function ClassicScreen({ route, navigation }: any) {
+  const { roomId, topic, opponent, initialDuration } = route.params || {};
+  const { time, running, start } = useTimer('classic', null);
+  const [analysisResult, setAnalysisResult] = useState<any>(null);
+  const socket = getSocket();
+  const { user } = useAuth();
+  const { conversationMessages } = useConversation();
+
+  // Calculate duration (time elapsed)
+  const duration = initialDuration || 300; // TODO: calculate from timer
+
+  // Trigger analysis function
+  const triggerAnalysis = useCallback(async () => {
+    if (!user || !roomId) return;
+    
+    const formattedMessages = conversationMessages.map(msg => ({
+      text: msg.text,
+      sender: msg.userId === user.id ? 'user' : 'opponent',
+      senderId: msg.userId
+    }));
+    
+    try {
+      const result = await requestConversationAnalysis(
+        roomId,
+        formattedMessages,
+        topic?.title || 'Classic Conversation',
+        opponent || 'Opponent',
+        duration,
+        'classic'
+      );
+      console.log('📊 Classic analysis result:', result);
+      setAnalysisResult(result);
+      await saveReportLocal(result.report || result);
+    } catch (error) {
+      console.error('❌ Classic analysis failed:', error);
+    }
+  }, [roomId, topic, opponent, duration, user, conversationMessages]);
+
+  // Handle end conversation
+  const handleEnd = useCallback(() => {
+    Alert.alert(
+      'End Conversation',
+      'Are you sure you want to end this conversation?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'End Conversation',
+          style: 'destructive',
+          onPress: () => {
+            if (socket) {
+              socket.emit('endConversation', { roomId });
+            }
+            navigation.navigate('Home');
+          }
+        }
+      ]
+    );
+  }, [socket, roomId, navigation]);
+
+  // Socket listener for conversation ended
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleConversationEnded = async (data: { roomId: string; reason: string }) => {
+      if (data.reason === 'completed') {
+        await triggerAnalysis();
+        
+        // Save full conversation log with report
+        await saveConversationLog(roomId, {
+          roomId,
+          topic,
+          mode: 'classic',
+          participants: [
+            { userId: user?.id, username: user?.username },
+            { userId: 'unknown', username: opponent || 'Opponent' }
+          ],
+          messages: conversationMessages,
+          duration: duration,
+          startedAt: new Date(),
+          endedAt: new Date(),
+          report: analysisResult
+        });
+        Alert.alert(
+          '✅ Session Completed',
+          'Your log and analysis have been saved. Would you like to request export?',
+          [
+            { text: 'Later', style: 'cancel' },
+            { 
+              text: 'Request Export', 
+              onPress: async () => {
+                const log = await getConversationLog(roomId);
+                const receiver = log?.participants?.find((p: any) => p.userId !== user?.id);
+                if (receiver) {
+                  await apiRequest('/api/export/update', 'POST', {
+                    roomId,
+                    receiverId: receiver.userId
+                  });
+                  await updateConversationExportStatus(roomId, 'pending');
+                  Alert.alert('📤 Export Requested', 'Your request has been sent.');
+                }
+              }
+            }
+          ]
+        );
+      }
+      navigation.navigate('Home');
+    };
+
+    socket.on('conversationEnded', handleConversationEnded);
+    
+    return () => {
+      socket.off('conversationEnded', handleConversationEnded);
+    };
+  }, [socket, roomId, user, opponent, conversationMessages, duration, analysisResult, triggerAnalysis, navigation]);
+
+  // Start timer when component mounts
+  useEffect(() => {
+    start();
+  }, [start]);
+
+  return (
+    <ChatLayout
+      mode="classic"
+      phase={null}
+      header={
+        <Header
+          mode="classic"
+          phase={null}
+          title={'Conversation'}
+          timer={{ timeLeft: time, isRunning: running, mode: 'classic', phase: null }}
+          onEnd={handleEnd}
+        />
+      }
+      overlay={null}
+      roomId={roomId}
+      topic={topic}
+      opponent={opponent}
+      isInputEnabled={true}
+    />
+  );
+}
