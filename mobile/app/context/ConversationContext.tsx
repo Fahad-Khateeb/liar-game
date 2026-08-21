@@ -1,5 +1,6 @@
 // mobile/app/context/ConversationContext.tsx
 import React, { createContext, useContext, useState } from 'react';
+import { Alert } from 'react-native';
 
 interface Message {
   id: string;
@@ -11,12 +12,13 @@ interface Message {
 
 interface ConversationContextType {
   isInConversation: boolean;
+  conversationMode: 'classic' | 'challenge' | null;
   conversationRoomId: string | null;
   conversationTopic: any | null;
-  conversationOpponent: string | null;
+  opponent: string;
   conversationMessages: Message[];
   setIsInConversation: (value: boolean) => void;
-  setConversationDetails: (roomId: string, topic: any, opponent: string) => void;
+  setConversationDetails: (roomId: string, topic: any, opponent: string, mode?: 'classic' | 'challenge') => void;
   setConversationMessages: (messages: Message[]) => void;
   addConversationMessage: (message: Message) => void;
   clearConversationMessages: () => void;
@@ -24,9 +26,10 @@ interface ConversationContextType {
 
 const ConversationContext = createContext<ConversationContextType>({
   isInConversation: false,
+  conversationMode: null,
   conversationRoomId: null,
   conversationTopic: null,
-  conversationOpponent: null,
+  opponent: 'unknown',
   conversationMessages: [],
   setIsInConversation: () => {},
   setConversationDetails: () => {},
@@ -37,15 +40,17 @@ const ConversationContext = createContext<ConversationContextType>({
 
 export const ConversationProvider = ({ children }: { children: React.ReactNode }) => {
   const [isInConversation, setIsInConversation] = useState(false);
+  const [conversationMode, setConversationMode] = useState<'classic' | 'challenge' | null>(null);
   const [conversationRoomId, setConversationRoomId] = useState<string | null>(null);
   const [conversationTopic, setConversationTopic] = useState<any | null>(null);
-  const [conversationOpponent, setConversationOpponent] = useState<string | null>(null);
+  const [opponent, setOpponent] = useState<string >('unknown');
   const [conversationMessages, setConversationMessages] = useState<Message[]>([]);
 
-  const setConversationDetails = (roomId: string, topic: any, opponent: string) => {
+  const setConversationDetails = (roomId: string, topic: any, opponent: string, mode: 'classic' | 'challenge' = 'classic') => {
     setConversationRoomId(roomId);
     setConversationTopic(topic);
-    setConversationOpponent(opponent);
+    setOpponent(opponent);
+    setConversationMode(mode);
   };
 
   const addConversationMessage = (message: Message) => {
@@ -59,9 +64,10 @@ export const ConversationProvider = ({ children }: { children: React.ReactNode }
   return (
     <ConversationContext.Provider value={{
       isInConversation,
+      conversationMode,
       conversationRoomId,
       conversationTopic,
-      conversationOpponent,
+      opponent,
       conversationMessages,
       setIsInConversation,
       setConversationDetails,
