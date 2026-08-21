@@ -1,0 +1,125 @@
+// backend/src/socket/index.ts
+import { Server, Socket } from 'socket.io';
+import { config } from '../config';
+import jwt from 'jsonwebtoken';
+import { RoomData } from './types.ts.backup';
+// import { QueuedUser, RoomData } from './types';
+import { handleMatchmaking } from './matchmaking';
+import { handleConversation } from './conversation.ts.backup';
+import { handleChallenge } from './challenge.ts.backup';
+import { endConversation } from './conversation.ts.backup';
+
+export function setupSocketIO(io: Server) {
+  const rooms: Map<string, RoomData> = new Map();
+  // const matchmakingQueue: QueuedUser[] = [];
+  const activeConversations: Map<string, Set<string>> = new Map();
+
+  io.use((socket, next) => {
+    const token = socket.handshake.auth.token || socket.handshake.query.token;
+    
+    if (!token) {
+      console.log('❌ Socket auth failed: No token provided');
+      return next(new Error('Authentication required'));
+    }
+    
+    try {
+      const decoded = jwt.verify(token, config.jwtSecret) as { userId: string };
+      socket.data.userId = decoded.userId;
+      next();
+    } catch (error: any) {
+      console.log('❌ Socket auth failed:', error.message);
+      return next(new Error('Invalid token'));
+    }
+  });
+
+  io.on('connection', (socket: Socket) => {
+    const userId = socket.data.userId;
+    
+    if (userId) {
+      console.log(`🟢 User connected: ${userId}`);
+      const roomName = `user_${userId}`;
+      const room = io.sockets.adapter.rooms.get(roomName);
+      if (!room?.has(socket.id)) {
+        socket.join(roomName);
+        console.log(`🔗 User ${userId} joined room`);
+      }
+      socket.emit('authenticated', { success: true });
+    } else {
+      console.log('🟢 Socket connected (unauthenticated)');
+    }
+
+    // Manual authenticate fallback
+    socket.on('authenticate', (userId: string) => {
+      socket.data.userId = userId;
+      socket.join(`user_${userId}`);
+      socket.emit('authenticated', { success: true });
+    });
+
+    // Setup handlers with context
+    const ctx = { socket, io, rooms, matchmakingQueue, activeConversations };
+    
+    handleMatchmaking(ctx);
+    handleConversation(ctx);
+    handleChallenge(ctx);
+
+    socket.on('disconnect', () => {
+      console.log(`🔴 User disconnected: ${socket.id}`);
+
+      // Check if this socket was already removed from rooms
+      let foundRoom = false;
+      
+      for (const [roomId, room] of rooms) {
+        if (room.users.has(socket.id)) {
+          foundRoom = true;
+          room.users.delete(socket.id);
+          console.log(`   User removed from room ${roomId}, remaining: ${room.users.size}`);
+          
+          if (room.users.size === 0) {
+            console.log(`   Room empty, cleaning up`);
+            rooms.delete(roomId);
+            return;
+          }
+          
+          if (room.users.size < 2) {
+            // Notify remaining user about disconnect
+            const remainingUserId = Array.from(room.users)[0];
+            io.to(`user_${remainingUserId}`).emit('opponentDisconnected', {
+              message: 'Your opponent has disconnected. They have 15 minutes to reconnect.'
+            });
+            
+            console.log(`⏳ Waiting for reconnection (15 minutes)...`);
+            
+            if (room.reconnectTimer) {
+              clearTimeout(room.reconnectTimer);
+            }
+            
+            room.reconnectTimer = setTimeout(() => {
+              const currentRoom = rooms.get(roomId);
+              if (currentRoom && currentRoom.users.size < 2) {
+                console.log(`⏱️ Reconnection timeout for room ${roomId}`);
+                // Notify remaining user
+                const remaining = Array.from(currentRoom.users)[0];
+                io.to(`user_${remaining}`).emit('opponentReconnectTimeout', {
+                  message: 'Your opponent did not reconnect in time. The session has ended.'
+                });
+                endConversation(roomId, io, rooms);
+              }
+            }, 15 * 60 * 1000); // 15 minutes
+          }
+          break;
+        }
+      }
+      
+      // If socket wasn't in any room, skip
+      if (!foundRoom) {
+        console.log(`⚠️ Socket ${socket.id} not in any room, skipping disconnect cleanup`);
+      }
+
+      const index = matchmakingQueue.findIndex(q => q.socketId === socket.id);
+      if (index !== -1) {
+        console.log(`   Removed from queue: ${matchmakingQueue[index].username}`);
+        matchmakingQueue.splice(index, 1);
+      }
+    });
+  });
+}
