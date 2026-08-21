@@ -2,11 +2,11 @@
 import React, { useEffect, useState } from 'react';
 import { View, FlatList, TouchableOpacity, ActivityIndicator, Alert, RefreshControl } from 'react-native';
 import { Text } from '../app/components/Text';
-import { apiRequest } from '../services/api';
+import { getAllConversationLogs } from '../services/localStorage';
 import { Colors, HistoryStyles } from './styles';
-import RibbonButton from './components/RibbonButton';
-import Sidebar from './components/Sidebar';
+import Sidebar, { SideBarButton } from './components/Sidebar';
 import { getCategoryColor } from './utils/categoryColors';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 interface ConversationHistory {
   roomId: string;
@@ -28,8 +28,7 @@ interface ConversationHistory {
     requestedAt: string | null;
     status: 'pending' | 'approved' | 'rejected' | 'expired' | 'none';
   };
-  exportedBy: string | null;
-  exportedAt: string | null;
+  exportStatus?: 'approved' | 'rejected';
 }
 
 export default function HistoryScreen({ navigation }: any) {
@@ -38,21 +37,49 @@ export default function HistoryScreen({ navigation }: any) {
   const [refreshing, setRefreshing] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+
+  const clearAllHistory = async () => {
+  Alert.alert(
+    'Clear History',
+    'Are you sure you want to delete all conversation history?',
+    [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Clear All',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            const keys = await AsyncStorage.getAllKeys();
+            const logKeys = keys.filter(k => k.startsWith('conversation_') || k.startsWith('analysis_'));
+            await AsyncStorage.multiRemove(logKeys);
+            setHistory([]);
+            Alert.alert('Cleared', 'All history has been cleared.');
+          } catch (error) {
+            Alert.alert('Error', 'Failed to clear history');
+          }
+        }
+      }
+    ]
+  );
+};
+
   useEffect(() => {
     fetchHistory();
   }, []);
 
   const fetchHistory = async () => {
-    try {
-      const data = await apiRequest('/api/history', 'GET');
-      setHistory(data || []);
-    } catch (error) {
-      Alert.alert('Error', 'Failed to load history');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
+  try {
+    const logs = await getAllConversationLogs();
+    console.log('📊 Logs with roomIds:', logs.map(l => ({ roomId: l.roomId, topic: l.topic })));
+    console.log('📊 Logs:', logs.map(l => ({ roomId: l.roomId, topic: l.topic })));
+    setHistory(logs || []);
+  } catch (error) {
+    Alert.alert('Error', 'Failed to load history');
+  } finally {
+    setLoading(false);
+    setRefreshing(false);
+  }
+};
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -83,7 +110,10 @@ export default function HistoryScreen({ navigation }: any) {
     return (
       <TouchableOpacity
         style={HistoryStyles.card}
-        onPress={() => navigation.navigate('HistoryDetail', { roomId: item.roomId })}
+        onPress={() => {
+          console.log('🔄 Navigating to HistoryDetail with roomId:', item.roomId);
+          navigation.navigate('HistoryDetail', { roomId: item.roomId });
+        }}
         activeOpacity={0.7}
       >
         <View style={HistoryStyles.cardHeader}>
@@ -93,7 +123,7 @@ export default function HistoryScreen({ navigation }: any) {
             </Text>
           </View>
           <View style={HistoryStyles.cardTags}>
-            {item.exportedBy && (
+            {item.exportStatus === 'approved' && (
               <Text style={{ fontSize: 11, color: Colors.primary }}>📤 Exported</Text>
             )}
             <Text style={[
@@ -138,10 +168,12 @@ export default function HistoryScreen({ navigation }: any) {
 
   return (
     <View style={HistoryStyles.container}>
-      <RibbonButton onPress={() => setSidebarOpen(true)} />
 
       <View style={HistoryStyles.header}>
         <Text style={HistoryStyles.title}>📜 Conversation History</Text>
+        <TouchableOpacity onPress={clearAllHistory}>
+          <Text style={{ color: Colors.error, fontSize: 14 }}>🗑️ Clear</Text>
+        </TouchableOpacity>
       </View>
 
       {history.length === 0 ? (
@@ -165,6 +197,7 @@ export default function HistoryScreen({ navigation }: any) {
         />
       )}
 
+      <SideBarButton onPress={() => setSidebarOpen(true)} />
       <Sidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}

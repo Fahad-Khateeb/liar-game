@@ -1,13 +1,13 @@
-// profile.tsx - Fix the comment and button placement
+// mobile/app/profile.tsx
 import React, { useEffect, useState } from 'react';
 import { View, TouchableOpacity, Alert, ActivityIndicator, ScrollView } from 'react-native';
 import { Text } from '../app/components/Text';
 import { getMe, removeAuthToken, clearSelectedTopic, apiRequest } from '../services/api';
 import { CommonActions } from '@react-navigation/native';
 import { Colors, ProfileStyles } from './styles';
-import RibbonButton from './components/RibbonButton';
-import Sidebar from './components/Sidebar';
+import Sidebar, { SideBarButton } from './components/Sidebar';
 import { useRoute } from '@react-navigation/native';
+import { BarChart, PieChart, LineChart } from './components/Charts';
 
 type ProfileRouteParams = {
   userId?: string;
@@ -20,6 +20,8 @@ export default function ProfileScreen({ navigation }: any) {
   const [loading, setLoading] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
+  const [challengeStats, setChallengeStats] = useState<any>(null);
+  const [trendHistory, setTrendHistory] = useState<any[]>([]);
 
   useEffect(() => {
     if (userId) {
@@ -34,6 +36,9 @@ export default function ProfileScreen({ navigation }: any) {
       const data = await getMe();
       setUser(data);
       setIsOwner(true);
+      const stats = await apiRequest('/api/stats', 'GET');
+      setChallengeStats(stats?.stats?.challengeStats || null);
+      setTrendHistory(stats?.stats?.trendHistory || []);
     } catch (error) {
       Alert.alert('Error', 'Failed to load profile');
     } finally {
@@ -46,22 +51,13 @@ export default function ProfileScreen({ navigation }: any) {
       const data = await apiRequest(`/api/users/${targetUserId}`, 'GET');
       setUser(data);
       setIsOwner(false);
+      const stats = await apiRequest('/api/stats', 'GET');
+      setChallengeStats(stats?.stats?.challengeStats || null);
+      setTrendHistory(stats?.stats?.trendHistory || []);
     } catch (error) {
       Alert.alert('Error', 'Failed to load user profile');
-      navigation.goBack();
     } finally {
       setLoading(false);
-    }
-  };
-
-  const [statistics, setStatistics] = useState(null);
-
-  const fetchStatistics = async () => {
-    try {
-      const data = await apiRequest('/api/statistics/me', 'GET');
-      setStatistics(data);
-    } catch (error) {
-      console.log('No statistics yet');
     }
   };
 
@@ -90,7 +86,20 @@ export default function ProfileScreen({ navigation }: any) {
     );
   };
 
-  const badges: any[] = [];
+  // Build chart data from trendHistory
+  const chartData = trendHistory.length > 0 
+    ? trendHistory.map((entry: any) => ({
+        honesty: entry?.honesty || 0,
+        trust: entry?.trust || 0,
+        deduction: entry?.deduction || 0,
+        pickPrediction: entry?.pickPrediction || 0,
+        guessPrediction: entry?.guessPrediction || 0
+      }))
+    : [{ honesty: 0, trust: 0, deduction: 0, pickPrediction: 0, guessPrediction: 0 }];
+
+  const xLabels = trendHistory.length > 0 
+    ? trendHistory.map((entry: any) => `S${entry.totalSessions}`)
+    : ['Start'];
 
   if (loading) {
     return (
@@ -101,11 +110,11 @@ export default function ProfileScreen({ navigation }: any) {
     );
   }
 
+  const hasStats = challengeStats && challengeStats.totalSessions > 0;
+
   return (
     <View style={ProfileStyles.container}>
-      <RibbonButton onPress={() => setSidebarOpen(true)} />
-
-      <ScrollView 
+      <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 20, alignItems: 'center' }}
         style={{ width: '100%' }}
@@ -119,57 +128,77 @@ export default function ProfileScreen({ navigation }: any) {
           </View>
           <Text style={ProfileStyles.name}>{user?.username || 'User'}</Text>
           <Text style={ProfileStyles.since}>
-            Joined {user?.createdAt 
+            Joined {user?.createdAt
               ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
               : 'recently'}
           </Text>
         </View>
 
-        {/* Stats - Sessions only */}
+        {/* Total Sessions */}
         <View style={ProfileStyles.stats}>
           <View style={ProfileStyles.statItem}>
             <Text style={ProfileStyles.statNum}>{user?.totalConversations || 0}</Text>
             <Text style={ProfileStyles.statLabel}>Sessions</Text>
           </View>
+          {hasStats && (
+            <View style={ProfileStyles.statItem}>
+              <Text style={ProfileStyles.statNum}>{challengeStats.totalSessions}</Text>
+              <Text style={ProfileStyles.statLabel}>Challenge</Text>
+            </View>
+          )}
         </View>
 
-        {/* {statistics && ( */}
-          {/* <View style={ProfileStyles.analytics}> */}
-            {/* <Text style={ProfileStyles.analyticsTitle}>📊 Communication Style</Text> */}
-            
-            {/* <View style={ProfileStyles.styleChart}> */}
-              {/* <View style={ProfileStyles.styleBar}> */}
-                {/* <Text style={ProfileStyles.styleLabel}>Persuasive</Text> */}
-                {/* <View style={ProfileStyles.barTrack}> */}
-                  {/* <View style={[ProfileStyles.barFill, { width: `${statistics.averageScores.style.persuasive * 100}%` }]} /> */}
-                {/* </View> */}
-                {/* <Text style={ProfileStyles.styleValue}>{Math.round(statistics.averageScores.style.persuasive * 100)}%</Text> */}
-              {/* </View> */}
-              {/* Repeat for exploratory, collaborative, defensive */}
-            {/* </View> */}
-            
-            {/* <Text style={ProfileStyles.analyticsSubtitle}>📈 Vocabulary Growth</Text> */}
-            {/* <View style={ProfileStyles.chartContainer}> */}
-              {/* Chart showing vocabulary growth over time */}
-            {/* </View> */}
-            
-            {/* <Text style={ProfileStyles.analyticsSubtitle}>💪 Common Strengths</Text> */}
-            {/* {statistics.commonStrengths.map((item, index) => ( */}
-              {/* <Text key={index} style={ProfileStyles.strengthItem}> */}
-                {/* • {item.strength} ({item.count} conversations) */}
-              {/* </Text> */}
-            {/* ))} */}
-            
-            {/* <Text style={ProfileStyles.analyticsSubtitle}>🎯 Areas for Improvement</Text> */}
-            {/* {statistics.commonImprovements.map((item, index) => ( */}
-              {/* <Text key={index} style={ProfileStyles.improvementItem}> */}
-                {/* • {item.improvement} ({item.count} conversations) */}
-              {/* </Text> */}
-            {/* ))} */}
-          {/* </View> */}
-        {/* )} */}
+        {/* Challenge Stats */}
+        {hasStats ? (
+          <View style={[ProfileStyles.analytics, { width: '100%', paddingHorizontal: 16, alignItems: 'flex-start' }]}>
+            <Text style={ProfileStyles.analyticsTitle}>🎯 Challenge Stats</Text>
 
-        {/* Top Topics - from actual conversations */}
+            {/* Bar Charts */}
+            <BarChart label="Honesty" value={challengeStats.honesty || 0} color="#2ecc71" />
+            <BarChart label="Trust" value={challengeStats.trust || 0} color="#3498db" />
+            <BarChart label="Deduction" value={challengeStats.deduction || 0} color="#9b59b6" />
+            <BarChart label="Pick Prediction" value={challengeStats.pickPrediction || 0} color="#f39c12" />
+            <BarChart label="Guess Prediction" value={challengeStats.guessPrediction || 0} color="#e67e22" />
+
+            {/* Line Chart - Trends */}
+            <View style={{ marginTop: 16, width: '100%' }}>
+              <LineChart data={chartData} xLabels={xLabels} />
+            </View>
+            
+            {/* Pie Charts */}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginTop: 8, width: '100%' }}>
+              <PieChart
+                red={challengeStats.originalPickPreference?.red || 0}
+                blue={challengeStats.originalPickPreference?.blue || 0}
+                title="Original Pick"
+              />
+              <PieChart
+                red={challengeStats.finalPickPreference?.red || 0}
+                blue={challengeStats.finalPickPreference?.blue || 0}
+                title="Final Pick"
+              />
+            </View>
+
+            {/* Consistency below pies */}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, width: '100%' }}>
+              <Text style={{ fontSize: 14, color: Colors.textSecondary }}>Consistency</Text>
+              <Text style={{ fontSize: 18, fontWeight: 'bold', color: Colors.text }}>
+                {Math.round(challengeStats.consistency * 100)}%
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <View style={ProfileStyles.analytics}>
+            <Text style={[ProfileStyles.empty, { textAlign: 'center', paddingVertical: 20 }]}>
+              📈 No Challenge Data Yet
+            </Text>
+            <Text style={[ProfileStyles.empty, { textAlign: 'center', fontSize: 14, opacity: 0.6 }]}>
+              Complete a challenge to see your stats here.
+            </Text>
+          </View>
+        )}
+
+        {/* Topics */}
         <View style={ProfileStyles.topics}>
           <Text style={ProfileStyles.topicsTitle}>📊 Topics Discussed</Text>
           <View style={ProfileStyles.topicsRow}>
@@ -187,17 +216,15 @@ export default function ProfileScreen({ navigation }: any) {
           </View>
         </View>
 
-        {/* Logout Button - Owner only */}
+        {/* Logout */}
         {isOwner && (
-          <TouchableOpacity 
-            style={ProfileStyles.logoutBtn}
-            onPress={handleLogout}
-          >
+          <TouchableOpacity style={ProfileStyles.logoutBtn} onPress={handleLogout}>
             <Text style={ProfileStyles.logoutText}>🚪 Logout</Text>
           </TouchableOpacity>
         )}
       </ScrollView>
 
+      <SideBarButton onPress={() => setSidebarOpen(true)} />
       <Sidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}

@@ -1,12 +1,15 @@
 // mobile/app/historyDetail.tsx
 import React, { useEffect, useState } from 'react';
-import { View, FlatList, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { Text } from '../app/components/Text';
-import { apiRequest, requestConversationAnalysis, getConversationAnalysis } from '../services/api';
-import { getConversationLog, getReportLocal, saveReportLocal } from '../services/localStorage';
+import { apiRequest } from '../services/api';
+import { 
+  getConversationLog, 
+  getReportLocal,
+  updateConversationExportStatus
+} from '../services/localStorage';
 import { Colors, HistoryDetailStyles } from './styles';
-import RibbonButton from './components/RibbonButton';
-import Sidebar from './components/Sidebar';
+import Sidebar, { SideBarButton } from './components/Sidebar';
 import { getCategoryColor } from './utils/categoryColors';
 
 interface Message {
@@ -19,6 +22,22 @@ interface Message {
 interface ConversationDetail {
   roomId: string;
   mode?: 'classic' | 'challenge';
+  challengeData?: {
+    originalPick: string | null;
+    declaredPick: string | null;
+    declaredGuess: string | null;
+    finalPick: string | null;
+    finalGuess: string | null;
+    predictedFinalPick: string | null;
+    predictedFinalGuess: string | null;
+    opponentOriginalPick: string | null;
+    opponentDeclaredPick: string | null;
+    opponentDeclaredGuess: string | null;
+    opponentFinalPick: string | null;
+    opponentFinalGuess: string | null;
+    opponentPredictedFinalPick: string | null;
+    opponentPredictedFinalGuess: string | null;
+  };
   topic: {
     id: string;
     title: string;
@@ -32,44 +51,65 @@ interface ConversationDetail {
   duration: number;
   startedAt: string;
   endedAt: string;
-  status: string;
-  exportRequested: {
-    requestedBy: string;
-    requestedAt: string | null;
-    status: string;
-  };
-  exportedBy: string | null;
-  exportedAt: string | null;
-  exportConsent: {
-    userId: string;
-    consented: boolean;
-    respondedAt: string | null;
-  }[];
+  report?: any;
+  exportStatus?: null | 'pending' | 'approved' | 'rejected';
+  expiresAt?: string;
 }
 
 export default function HistoryDetailScreen({ route, navigation }: any) {
   const { roomId } = route.params;
+  
+  if (!roomId) {
+    Alert.alert('Error', 'Invalid conversation');
+    navigation.goBack();
+    return null;
+  }
+
   const [conversation, setConversation] = useState<ConversationDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
-  
-  // Analysis states
   const [analysis, setAnalysis] = useState<any>(null);
   const [hasExistingAnalysis, setHasExistingAnalysis] = useState(false);
-  const [requestingAnalysis, setRequestingAnalysis] = useState(false);
   const [checkingAnalysis, setCheckingAnalysis] = useState(true);
+  const [timeLeft, setTimeLeft] = useState<string>('');
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [roomId]);
+
+  useEffect(() => {
+    if (conversation?.exportStatus === 'pending' && conversation?.expiresAt) {
+      const updateTimer = () => {
+        const expiryDate = new Date(conversation.expiresAt as string);
+        const diff = expiryDate.getTime() - Date.now();
+        if (diff <= 0) {
+          setTimeLeft('Expired');
+          return;
+        }
+        const hours = Math.floor(diff / (1000 * 60 * 60));
+        const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        setTimeLeft(`${hours}h ${mins}m`);
+      };
+      updateTimer();
+      const interval = setInterval(updateTimer, 60000);
+      return () => clearInterval(interval);
+    }
+  }, [conversation?.exportStatus, conversation?.expiresAt]);
 
   const loadData = async () => {
     try {
       const userData = await apiRequest('/api/auth/me', 'GET');
       setCurrentUser(userData);
-      const conversationData = await apiRequest(`/api/history/${roomId}`, 'GET');
-      setConversation(conversationData);
+      
+      const conversationData = await getConversationLog(roomId);
+      if (conversationData) {
+        setConversation(conversationData);
+      } else {
+        Alert.alert('Error', 'Conversation not found');
+        navigation.goBack();
+        return;
+      }
       
       await checkExistingAnalysis(roomId);
     } catch (error) {
@@ -84,26 +124,10 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
 
   const checkExistingAnalysis = async (roomId: string) => {
     try {
-      console.log('🔍 Checking for existing analysis for room:', roomId);
-      
       const localReport = await getReportLocal(roomId);
       if (localReport) {
-        console.log('✅ Found analysis locally');
         setAnalysis(localReport);
         setHasExistingAnalysis(true);
-        return;
-      }
-
-      const serverReport = await getConversationAnalysis(roomId);
-      if (serverReport && serverReport.status === 'completed') {
-        console.log('✅ Found analysis on server');
-        setAnalysis(serverReport);
-        setHasExistingAnalysis(true);
-        await saveReportLocal(serverReport);
-      } else {
-        console.log('ℹ️ No existing analysis found');
-        setHasExistingAnalysis(false);
-        setAnalysis(null);
       }
     } catch (error) {
       console.log('❌ Error checking existing analysis:', error);
@@ -112,123 +136,52 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
     }
   };
 
-  const refreshAnalysis = async () => {
-    console.log('🔄 Refreshing analysis state...');
-    await checkExistingAnalysis(roomId);
-  };
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  };
-
-  const formatDuration = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}m ${secs}s`;
-  };
-
   const handleExportRequest = async () => {
-    if (!conversation) return;
-    try {
-      await apiRequest(`/api/history/${roomId}/export-request`, 'POST');
-      Alert.alert('✅ Export Requested', 'The other participant has been notified.');
-      await loadData();
-    } catch (error: any) {
-      Alert.alert('Error', error.message || 'Failed to request export');
-    }
-  };
-
-  const handleConsent = async (consent: boolean) => {
-    try {
-      await apiRequest(`/api/history/${roomId}/export-respond`, 'POST', { consent });
-      Alert.alert('✅ Response Sent', `You ${consent ? 'approved' : 'rejected'} the export request.`);
-      await loadData();
-    } catch (error: any) {
-      console.error('❌ Consent error:', error);
-      Alert.alert('Error', error.message || 'Failed to send response');
-    }
-  };
-
-  const handleAnalyze = async () => {
-    if (!conversation || requestingAnalysis) return;
-
-    if (hasExistingAnalysis) {
-      Alert.alert('Analysis Exists', 'This conversation has already been analyzed.');
-      return;
-    }
-
-    const messages = conversation.messages || [];
-    if (messages.length === 0) {
-      Alert.alert('No Messages', 'This conversation has no messages to analyze.');
-      return;
-    }
-
-    console.log('🔍 Preparing analysis with:');
-    console.log('📝 Room ID:', roomId);
-    console.log('📝 Messages count:', messages.length);
-
-    const opponent = conversation.participants.find(p => p.userId !== currentUser?._id);
+    if (!conversation || !roomId || !currentUser) return;
     
-    setRequestingAnalysis(true);
+    // Find receiver (other participant)
+    const receiver = conversation.participants.find(p => p.userId !== currentUser._id);
+    if (!receiver) {
+      Alert.alert('Error', 'Receiver not found');
+      return;
+    }
+
     try {
-      const formattedMessages = messages.map((msg: any) => ({
-        text: msg.text,
-        sender: msg.userId === currentUser?._id ? 'user' : 'opponent',
-        senderId: msg.userId,
-        timestamp: msg.timestamp
-      }));
-      
-      console.log('📤 Sending messages to API:', formattedMessages.length);
-      
-      const result = await requestConversationAnalysis(
+      await apiRequest('/api/export/update', 'POST', {
         roomId,
-        formattedMessages,
-        conversation.topic.title || 'General Conversation',
-        opponent?.userId || 'unknown',
-        opponent?.username || 'Opponent',
-        conversation.duration || 0,
-        'classic'
-      );
+        receiverId: receiver.userId
+      });
+      
+      // Update localStorage
+      await updateConversationExportStatus(roomId, 'pending');
+      
+      // Refresh to show updated status
+      await loadData();
+      
+      Alert.alert('📤 Export Requested', 'Your export request has been sent to the other participant.');
+    } catch (error) {
+      Alert.alert('Error', 'Failed to send export request. Please try again.');
+    }
+  };
 
-      console.log('✅ Analysis result:', result);
+  const handleExportResponse = async (consent: boolean) => {
+    if (!roomId) return;
 
-      if (result.report) {
-        await saveReportLocal(result.report);
-        await refreshAnalysis();
-        
-        Alert.alert(
-          '✅ Analysis Complete',
-          'Your conversation has been analyzed!',
-          [
-            {
-              text: 'View Results',
-              onPress: () => {
-                console.log('📱 Navigating to Analysis with report:', result.report.roomId);
-                navigation.navigate('Analysis', { 
-                  roomId: roomId,
-                  report: result.report 
-                });
-              }
-            },
-            { text: 'OK', style: 'cancel' }
-          ]
-        );
-      } else if (result.message === 'Analysis already exists') {
-        Alert.alert('Analysis Exists', 'This conversation has already been analyzed.');
-        await refreshAnalysis();
-      } else {
-        Alert.alert('Error', 'Failed to analyze conversation. Please try again.');
-      }
-    } catch (error: any) {
-      console.error('❌ Analysis request error:', error);
-      console.error('❌ Error details:', error.message);
-      Alert.alert(
-        '❌ Error',
-        error.message || 'Failed to request analysis. Please try again.'
-      );
-    } finally {
-      setRequestingAnalysis(false);
+    try {
+      await apiRequest('/api/export/update', 'POST', {
+        roomId,
+        consent
+      });
+      
+      // Update localStorage
+      await updateConversationExportStatus(roomId, consent ? 'approved' : 'rejected');
+      
+      // Refresh to show updated status
+      await loadData();
+      
+      Alert.alert('✅ Response Sent', `You ${consent ? 'approved' : 'rejected'} the export request.`);
+    } catch (error) {
+      Alert.alert('Error', 'Failed to send response. Please try again.');
     }
   };
 
@@ -236,6 +189,15 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
     navigation.navigate('Analysis', { 
       roomId: roomId,
       report: analysis 
+    });
+  };
+
+  const viewLog = () => {
+    navigation.navigate('ChatLogView', {
+      messages: conversation?.messages || [],
+      topic: conversation?.topic,
+      participants: conversation?.participants || [],
+      mode: conversation?.mode || 'classic'
     });
   };
 
@@ -256,22 +218,11 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
     );
   }
 
-  const requesterUsername = conversation.participants.find(
-    p => p.userId === conversation.exportRequested?.requestedBy
-  )?.username || conversation.exportRequested?.requestedBy || 'Unknown';
+  const isRequester = conversation.exportStatus === 'pending' && 
+    conversation.participants.find(p => p.userId === currentUser?._id)?.userId === conversation.participants[0]?.userId;
 
-  const isRequester = currentUser?._id === conversation.exportRequested?.requestedBy;
-
-  console.log('🔍 Debug - Analysis section should show:', {
-    hasMessages: conversation?.messages?.length > 0,
-    hasAnalysis: hasExistingAnalysis,
-    conversationId: conversation?.roomId
-  });
-  
   return (
     <View style={HistoryDetailStyles.container}>
-      <RibbonButton onPress={() => setSidebarOpen(true)} />
-
       <View style={HistoryDetailStyles.header}>
         <Text style={HistoryDetailStyles.headerTitle}>Session Details</Text>
         <Text style={HistoryDetailStyles.headerSubtitle}>
@@ -283,7 +234,9 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
         <View style={HistoryDetailStyles.infoRow}>
           <Text style={HistoryDetailStyles.infoLabel}>Topic</Text>
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
-            <Text style={HistoryDetailStyles.infoValue}>{conversation.topic.title}</Text>
+            <Text style={HistoryDetailStyles.infoValue}>
+              {conversation.mode === 'challenge' ? '🎯 Red or Blue' : conversation.topic.title}
+            </Text>
             <View style={[
               HistoryDetailStyles.categoryTag,
               { backgroundColor: getCategoryColor(conversation.topic.category) + '33' }
@@ -292,7 +245,7 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
                 HistoryDetailStyles.categoryText,
                 { color: getCategoryColor(conversation.topic.category) }
               ]}>
-                {conversation.topic.category || 'general'}
+                {conversation.mode === 'challenge' ? 'Challenge' : conversation.topic.category || 'general'}
               </Text>
             </View>
           </View>
@@ -303,9 +256,7 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
           <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap' }}>
             {conversation.participants.map((p, index) => (
               <React.Fragment key={p.userId}>
-                <TouchableOpacity
-                  onPress={() => navigation.navigate('Profile', { userId: p.userId })}
-                >
+                <TouchableOpacity onPress={() => navigation.navigate('Profile', { userId: p.userId })}>
                   <Text style={HistoryDetailStyles.participantName}>{p.username}</Text>
                 </TouchableOpacity>
                 {index < conversation.participants.length - 1 && (
@@ -326,163 +277,77 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
           <Text style={HistoryDetailStyles.infoValue}>{formatDate(conversation.startedAt)}</Text>
         </View>
 
-        <TouchableOpacity
-          style={HistoryDetailStyles.viewLogBtn}
-          onPress={() => {
-            const opponent = conversation.participants.find(p => p.userId !== currentUser?._id)?.username || 'Unknown';
-            navigation.navigate('Conversation', {
-              roomId: conversation.roomId,
-              topic: conversation.topic,
-              opponent: opponent,
-              isHistory: true,
-              messages: conversation.messages,
-            });
-          }}
-        >
+        <View style={[HistoryDetailStyles.infoRow, HistoryDetailStyles.infoRowLast]}>
+          <Text style={HistoryDetailStyles.infoLabel}>Summary</Text>
+          <View style={{ flex: 1, flexDirection: 'column', alignItems: 'flex-start' }}>
+            <Text style={HistoryDetailStyles.infoValue}>
+              You: {conversation.challengeData?.originalPick || '❓'} → 
+              {conversation.challengeData?.declaredPick || '❓'} → 
+              {conversation.challengeData?.finalPick || '❓'}
+            </Text>
+            <Text style={HistoryDetailStyles.infoValue}>
+              Opp: {conversation.challengeData?.opponentOriginalPick || '❓'} → 
+              {conversation.challengeData?.opponentDeclaredPick || '❓'} → 
+              {conversation.challengeData?.opponentFinalPick || '❓'}
+            </Text>
+          </View>
+        </View>
+
+        <TouchableOpacity style={HistoryDetailStyles.viewLogBtn} onPress={viewLog}>
           <Text style={HistoryDetailStyles.viewLogBtnText}>📜 View Full Log</Text>
         </TouchableOpacity>
 
         <View style={HistoryDetailStyles.analysisSection}>
           <Text style={HistoryDetailStyles.analysisTitle}>🧠 Communication Analysis</Text>
-          <Text style={HistoryDetailStyles.analysisSubtitle}>
-            Get AI-powered insights on your communication style
-          </Text>
-
-          {!hasExistingAnalysis ? (
-            <TouchableOpacity
-              style={[
-                HistoryDetailStyles.analyzeBtn,
-                requestingAnalysis && HistoryDetailStyles.analyzeBtnDisabled
-              ]}
-              onPress={handleAnalyze}
-              disabled={requestingAnalysis}
-            >
-              <Text style={HistoryDetailStyles.analyzeBtnText}>
-                {requestingAnalysis ? '⏳ Analyzing...' : '🔬 Analyze Conversation'}
-              </Text>
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity
-              style={HistoryDetailStyles.viewAnalysisBtn}
-              onPress={viewAnalysis}
-            >
-              <Text style={HistoryDetailStyles.viewAnalysisBtnText}>
-                📊 View Analysis Results
-              </Text>
-            </TouchableOpacity>
-          )}
+          <Text style={HistoryDetailStyles.analysisSubtitle}>Results and AI Analysis</Text>
+          <TouchableOpacity style={HistoryDetailStyles.viewAnalysisBtn} onPress={viewAnalysis}>
+            <Text style={HistoryDetailStyles.viewAnalysisBtnText}>📊 View Analysis Results</Text>
+          </TouchableOpacity>
         </View>
       </View>
 
+      {/* Export Box */}
       <View style={HistoryDetailStyles.exportBox}>
-        <Text style={HistoryDetailStyles.exportTitle}>📤 Export to Forum</Text>
-        <Text style={HistoryDetailStyles.exportSubtitle}>
-          Share this conversation with the community
-        </Text>
-
-        {(!conversation.exportRequested || conversation.exportRequested.status === 'none') && !conversation.exportedBy && (
+        {conversation.exportStatus === 'approved' ? (
           <TouchableOpacity
-            style={HistoryDetailStyles.btn}
-            onPress={handleExportRequest}
+            style={HistoryDetailStyles.publishBtn}
+            onPress={() => navigation.navigate('CreateForumPost', { roomId })}
           >
-            <Text style={HistoryDetailStyles.btnText}>Request Export</Text>
+            <Text style={HistoryDetailStyles.publishBtnText}>📤 Publish to Forum</Text>
           </TouchableOpacity>
-        )}
-
-        {conversation.exportRequested?.status === 'pending' && (
-          <>
-            <Text style={HistoryDetailStyles.exportTimer}>
-              ⏳ Export requested by {requesterUsername}
-            </Text>
-            
-            {conversation.exportConsent?.map((consent) => {
-              if (consent.userId === currentUser?._id && consent.respondedAt) {
-                return (
-                  <Text key={consent.userId} style={HistoryDetailStyles.statusText}>
-                    You {consent.consented ? '✅ approved' : '❌ rejected'} this request.
-                  </Text>
-                );
-              }
-              return null;
-            })}
-            
-            {conversation.exportConsent?.map((consent) => {
-              const user = conversation.participants.find(p => p.userId === consent.userId);
-              if (user && 
-                  consent.userId !== conversation.exportRequested?.requestedBy &&
-                  !consent.respondedAt &&
-                  consent.userId === currentUser?._id) {
-                return (
-                  <View key={consent.userId} style={HistoryDetailStyles.consentBtns}>
-                    <TouchableOpacity
-                      style={HistoryDetailStyles.approveBtn}
-                      onPress={() => handleConsent(true)}
-                    >
-                      <Text style={HistoryDetailStyles.btnText}>✅ Approve</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={HistoryDetailStyles.rejectBtn}
-                      onPress={() => handleConsent(false)}
-                    >
-                      <Text style={HistoryDetailStyles.btnText}>❌ Reject</Text>
-                    </TouchableOpacity>
-                  </View>
-                );
-              }
-              return null;
-            })}
-            
-            {isRequester && (
-              <Text style={HistoryDetailStyles.statusText}>
-                ⏳ Waiting for {conversation.participants.find(p => p.userId !== conversation.exportRequested?.requestedBy)?.username || 'the other participant'} to respond...
-              </Text>
-            )}
-          </>
-        )}
-
-        {conversation.exportRequested?.status === 'approved' && (
-          <>
-            <Text style={HistoryDetailStyles.exportSuccess}>✅ Export approved!</Text>
-            {isRequester && !conversation.exportedBy && (
+        ) : conversation.exportStatus === 'rejected' ? (
+          <Text style={HistoryDetailStyles.rejectedText}>❌ Export request was rejected</Text>
+        ) : conversation.exportStatus === 'pending' ? (
+          // Check if current user is the receiver (needs to respond)
+          conversation.participants.find(p => p.userId === currentUser?._id)?.userId !== conversation.participants[0]?.userId ? (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
               <TouchableOpacity
-                style={[HistoryDetailStyles.btn, { marginTop: 10 }]}
-                onPress={() => {
-                  navigation.navigate('CreateForumPost', {
-                    roomId: conversation.roomId,
-                    participants: conversation.participants,
-                    topic: conversation.topic,
-                    postType: 'conversation'
-                  });
-                }}
+                style={[HistoryDetailStyles.exportBtn, { flex: 1, backgroundColor: Colors.success }]}
+                onPress={() => handleExportResponse(true)}
               >
-                <Text style={HistoryDetailStyles.btnText}>📤 Share to Forum</Text>
+                <Text style={HistoryDetailStyles.exportBtnText}>✅ Approve</Text>
               </TouchableOpacity>
-            )}
-            {!isRequester && (
-              <Text style={HistoryDetailStyles.statusText}>
-                Waiting for {requesterUsername} to share.
-              </Text>
-            )}
-          </>
-        )}
-
-        {conversation.exportRequested?.status === 'rejected' && (
-          <Text style={HistoryDetailStyles.exportRejected}>❌ Export was rejected.</Text>
-        )}
-
-        {conversation.exportRequested?.status === 'expired' && (
-          <Text style={HistoryDetailStyles.exportRejected}>
-            ⏰ Export request expired (48-hour window passed).
-          </Text>
-        )}
-
-        {conversation.exportedBy && (
-          <Text style={HistoryDetailStyles.exportSuccess}>
-            📤 Exported by {conversation.exportedBy} on {formatDate(conversation.exportedAt || '')}
-          </Text>
+              <TouchableOpacity
+                style={[HistoryDetailStyles.exportBtn, { flex: 1, backgroundColor: Colors.error }]}
+                onPress={() => handleExportResponse(false)}
+              >
+                <Text style={HistoryDetailStyles.exportBtnText}>❌ Reject</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View>
+              <Text style={HistoryDetailStyles.pendingText}>⏳ Waiting for other participant to respond...</Text>
+              <Text style={HistoryDetailStyles.timerText}>Expires in: {timeLeft}</Text>
+            </View>
+          )
+        ) : (
+          <TouchableOpacity style={HistoryDetailStyles.exportBtn} onPress={handleExportRequest}>
+            <Text style={HistoryDetailStyles.exportBtnText}>📤 Request Export</Text>
+          </TouchableOpacity>
         )}
       </View>
 
+      <SideBarButton onPress={() => setSidebarOpen(true)} />
       <Sidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -492,3 +357,15 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
     </View>
   );
 }
+
+// Helper functions
+const formatDate = (dateString: string) => {
+  const date = new Date(dateString);
+  return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+};
+
+const formatDuration = (seconds: number) => {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins}m ${secs}s`;
+};

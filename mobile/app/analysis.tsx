@@ -11,8 +11,7 @@ import {
     SocialEmotionalSection
 } from './components/Analysis';
 import { LoadingState, ErrorState } from './components/shared';
-import { getConversationAnalysis } from '../services/api';
-import { getReportLocal, saveReportLocal } from '../services/localStorage';
+import { getReportLocal } from '../services/localStorage';
 import { AnalysisStyles } from './styles';
 import { groupFeatures } from './utils/analysisUtils';
 
@@ -40,14 +39,6 @@ export default function AnalysisScreen({ route, navigation }: any) {
           setReport(localReport);
           setLoading(false);
           return;
-      }
-
-      const serverReport = await getConversationAnalysis(roomId);
-      if (serverReport) {
-          setReport(serverReport);
-          await saveReportLocal(serverReport);
-      } else {
-          setError('No analysis found for this conversation');
       }
     } catch (err: any) {
       setError(err.message || 'Failed to load analysis');

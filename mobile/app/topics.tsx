@@ -5,8 +5,7 @@ import { Text } from '../app/components/Text';
 import { getTopics, setSelectedTopic } from '../services/api';
 import { Colors, TopicsStyles } from './styles';
 import { getCategoryColor } from './utils/categoryColors';
-import RibbonButton from './components/RibbonButton';
-import Sidebar from './components/Sidebar';
+import Sidebar, { SideBarButton } from './components/Sidebar';
 
 interface Topic {
   _id: string;
@@ -70,7 +69,6 @@ export default function TopicsScreen({ navigation }: any) {
 
   return (
     <View style={TopicsStyles.container}>
-      <RibbonButton onPress={() => setSidebarOpen(true)} />
       <FlatList
         data={topics}
         keyExtractor={(item) => item._id}
@@ -78,6 +76,7 @@ export default function TopicsScreen({ navigation }: any) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={TopicsStyles.list}
       />
+      <SideBarButton onPress={() => setSidebarOpen(true)} />
       <Sidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}

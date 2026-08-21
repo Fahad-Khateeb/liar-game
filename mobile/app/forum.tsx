@@ -6,8 +6,8 @@ import ClickableUsername from '../app/components/ClickableUsername';
 import { apiRequest } from '../services/api';
 import { Colors, ForumStyles } from './styles';
 import { getCategoryColor, getCategoryColorWithOpacity } from './utils/categoryColors';
-import RibbonButton from './components/RibbonButton';
-import Sidebar from './components/Sidebar';
+import Sidebar, { SideBarButton } from './components/Sidebar';
+import { RefreshControl } from 'react-native';
 
 interface Message {
   userId: string;
@@ -42,6 +42,13 @@ export default function ForumScreen({ navigation }: any) {
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<'new' | 'top' | 'controversial'>('new');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchPosts();
+    setRefreshing(false);
+  };
 
   useEffect(() => {
     fetchPosts();
@@ -204,58 +211,61 @@ export default function ForumScreen({ navigation }: any) {
   }
 
   return (
-    <View style={ForumStyles.container}>
-      <RibbonButton onPress={() => setSidebarOpen(true)} />
-      
-      {/* Header - Centered title */}
-      <View style={ForumStyles.head}>
-        <Text style={ForumStyles.title}>Community Forum</Text>
-      </View>
-      
-      {/* Sort Row with New Post Button */}
-      <View style={ForumStyles.sortRow}>
-        <View style={ForumStyles.sort}>
-          {(['new', 'top', 'controversial'] as const).map((sort) => (
-            <TouchableOpacity
-              key={sort}
-              style={[
-                ForumStyles.sortBtn,
-                sortBy === sort && ForumStyles.sortBtnActive
-              ]}
-              onPress={() => setSortBy(sort)}
-            >
-              <Text style={[
-                ForumStyles.sortText,
-                sortBy === sort && ForumStyles.sortTextActive
-              ]}>
-                {sort.charAt(0).toUpperCase() + sort.slice(1)}
-              </Text>
-            </TouchableOpacity>
-          ))}
+      <View style={ForumStyles.container}>
+        
+        {/* Header - Centered title */}
+        <View style={ForumStyles.head}>
+          <Text style={ForumStyles.title}>Community Forum</Text>
         </View>
         
-        <TouchableOpacity 
-          style={ForumStyles.newBtn}
-          onPress={() => navigation.navigate('CreateForumPost', { postType: 'general' })}
-        >
-          <Text style={ForumStyles.newBtnText}>+</Text>
-        </TouchableOpacity>
-      </View>
-      
-      <FlatList
-        data={posts}
-        renderItem={renderPost}
-        keyExtractor={(item) => item.roomId}
-        contentContainerStyle={ForumStyles.list}
-        showsVerticalScrollIndicator={false}
-      />
+        {/* Sort Row with New Post Button */}
+        <View style={ForumStyles.sortRow}>
+          <View style={ForumStyles.sort}>
+            {(['new', 'top', 'controversial'] as const).map((sort) => (
+              <TouchableOpacity
+                key={sort}
+                style={[
+                  ForumStyles.sortBtn,
+                  sortBy === sort && ForumStyles.sortBtnActive
+                ]}
+                onPress={() => setSortBy(sort)}
+              >
+                <Text style={[
+                  ForumStyles.sortText,
+                  sortBy === sort && ForumStyles.sortTextActive
+                ]}>
+                  {sort.charAt(0).toUpperCase() + sort.slice(1)}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          
+          <TouchableOpacity 
+            style={ForumStyles.newBtn}
+            onPress={() => navigation.navigate('CreateForumPost', { postType: 'general' })}
+          >
+            <Text style={ForumStyles.newBtnText}>+</Text>
+          </TouchableOpacity>
+        </View>
+        
+        <FlatList
+          data={posts}
+          renderItem={renderPost}
+          keyExtractor={(item) => item.roomId}
+          contentContainerStyle={ForumStyles.list}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+        />
 
-      <Sidebar
-        isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        navigation={navigation}
-        currentScreen="Forum"
-      />
-    </View>
+        <SideBarButton onPress={() => setSidebarOpen(true)} />
+        <Sidebar
+          isOpen={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
+          navigation={navigation}
+          currentScreen="Forum"
+        />
+      </View>
   );
 }

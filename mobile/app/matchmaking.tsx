@@ -1,25 +1,23 @@
-// matchmaking.tsx
+// mobile/app/matchmaking.tsx
 import React, { useEffect, useState, useRef } from 'react';
 import { View, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { Text } from '../app/components/Text';
 import { connectSocket, getMe } from '../services/api';
-import { useConversation } from './context/ConversationContext';
 import { Colors, MatchmakingStyles } from './styles';
 import { Socket } from 'socket.io-client';
 
 export default function MatchmakingScreen({ route, navigation }: any) {
-  const { topic, duration } = route.params;
+  const { topic, duration, mode } = route.params || {};
+  const isChallenge = mode === 'challenge';
   const [queueStatus, setQueueStatus] = useState('Loading...');
   const socketRef = useRef<Socket | null>(null);
   const userRef = useRef<any>(null);
-  const { setIsInConversation } = useConversation();
 
   useEffect(() => {
     init();
     return () => {
       if (socketRef.current) {
         socketRef.current.emit('leaveQueue');
-        socketRef.current.disconnect();
       }
     };
   }, []);
@@ -47,17 +45,15 @@ export default function MatchmakingScreen({ route, navigation }: any) {
         setQueueStatus(data.message || 'Waiting for opponent...');
       });
 
-      socket.on('matchFound', (data: any) => {
-        console.log('🎯 Match found!');
-        setQueueStatus('Match found! Entering conversation...');
-        setIsInConversation(true);
-        setTimeout(() => {
-          navigation.replace('Conversation', {
-            roomId: data.roomId,
-            topic: data.topic,
-            opponent: data.opponent
-          });
-        }, 1000);
+      socket.on('classicFound', (data: any) => {
+        console.log('🎯 Classic match found!', data);
+        navigation.replace('Classic', { roomId: data.roomId, opponent: data.opponent });
+      });
+
+      socket.on('challengeFound', (data: any) => {
+        console.log('🎯 Challenge match found!', data);
+        console.log('🔌 Socket connected?', socket.connected);
+        navigation.replace('Challenge', { roomId: data.roomId, opponent: data.opponent });
       });
 
       socket.on('connect_error', (error: any) => {
@@ -76,13 +72,12 @@ export default function MatchmakingScreen({ route, navigation }: any) {
       socket.emit('joinQueue', {
         userId: userData._id,
         username: userData.username,
-        topicId: topic._id,
-        topicTitle: topic.title,
-        topicCategory: topic.category,
-        duration: duration
+        topicId: isChallenge ? null : topic?._id || null,
+        topicTitle: isChallenge ? null : topic?.title || null,
+        duration: isChallenge ? null : duration || 300
       });
       
-      console.log('📋 Join queue emitted for:', userData.username);
+      console.log('📋 Join queue emitted for:', userData.username, 'mode:', mode);
       
     } catch (error: any) {
       console.log('❌ Init error:', error);
@@ -100,9 +95,18 @@ export default function MatchmakingScreen({ route, navigation }: any) {
 
   return (
     <View style={MatchmakingStyles.container}>
-      <Text style={MatchmakingStyles.title}>Matchmaking</Text>
-      <Text style={MatchmakingStyles.subtitle}>Topic: {topic.title}</Text>
-      <Text style={MatchmakingStyles.duration}>Duration: {duration / 60} minutes</Text>
+      <Text style={MatchmakingStyles.title}>
+        {isChallenge ? '🎯 Challenge Matchmaking' : 'Matchmaking'}
+      </Text>
+      {!isChallenge && topic && (
+        <>
+          <Text style={MatchmakingStyles.subtitle}>Topic: {topic.title}</Text>
+          <Text style={MatchmakingStyles.duration}>Duration: {duration / 60} minutes</Text>
+        </>
+      )}
+      {isChallenge && (
+        <Text style={MatchmakingStyles.subtitle}>Finding opponent for a challenge...</Text>
+      )}
       
       <View style={MatchmakingStyles.queueBox}>
         <ActivityIndicator size="large" color={Colors.primary} />

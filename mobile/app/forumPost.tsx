@@ -8,6 +8,7 @@ import { getConversationLog } from '../services/localStorage';
 import { Colors, ForumPostStyles } from './styles';
 import { getCategoryColor, getCategoryColorWithOpacity } from './utils/categoryColors';
 import * as Clipboard from 'expo-clipboard';
+import { RefreshableScrollView } from './components/RefreshableScrollView';
 
 interface Message {
   userId: string;
@@ -70,6 +71,13 @@ export default function ForumPostScreen({ route, navigation }: any) {
   const [submitting, setSubmitting] = useState(false);
   const [collapsedThreads, setCollapsedThreads] = useState<Set<string>>(new Set());
   const [logExpanded, setLogExpanded] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchPostDetail();
+    setRefreshing(false);
+  };
 
   useEffect(() => {
     fetchCurrentUser();
@@ -535,7 +543,11 @@ export default function ForumPostScreen({ route, navigation }: any) {
   const commentTree = buildCommentTree();
   
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: Colors.background }}>
+    <RefreshableScrollView 
+      refreshing={refreshing} 
+      onRefresh={onRefresh} 
+      style={{ flex: 1, backgroundColor: Colors.background }}
+    >
       <View style={ForumPostStyles.container}>
         {/* Post Content */}
         <View style={ForumPostStyles.card}>
@@ -771,6 +783,6 @@ export default function ForumPostScreen({ route, navigation }: any) {
           )}
         </View>
       </View>
-    </ScrollView>
+    </RefreshableScrollView>
   );
 }
