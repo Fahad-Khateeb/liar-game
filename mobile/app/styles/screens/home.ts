@@ -235,42 +235,56 @@ export const HomeStyles = StyleSheet.create({
 
   // ----- Ongoing Conversation View -----
   ongoingContainer: {
-    flex: 1,
-    justifyContent: 'center',
+    backgroundColor: Colors.surface,
+    borderRadius: 12,
+    padding: 20,
+    marginVertical: 16,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: Colors.primary,
+  },
+  ongoingTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: Colors.text,
+    marginBottom: 4,
+  },
+  ongoingOpponent: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+    marginBottom: 12,
+  },
+  ongoingBtn: {
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    backgroundColor: Colors.primary,
+    borderRadius: 8,
+  },
+  ongoingBtnText: {
+    color: Colors.text,
+    fontWeight: '600',
+  },
+
+  challengeInfo: {
     alignItems: 'center',
     paddingHorizontal: 20,
+    paddingVertical: 16,
+    backgroundColor: Colors.surface,
+    borderRadius: 12,
+    marginVertical: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
-
-  ongoingIcon: {
-    fontSize: 48,
-    marginBottom: 16,
-  },
-
-  ongoingTitle: {
-    fontSize: 28,
+  challengeTitle: {
+    fontSize: 18,
     fontWeight: 'bold',
     color: Colors.primary,
     marginBottom: 8,
   },
-
-  ongoingBtn: {
-    width: '100%',
-    maxWidth: 280,
-    paddingVertical: 14,
-    backgroundColor: Colors.primary,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-
-  ongoingBtnText: {
-    color: Colors.text,
-    fontSize: 18,
-    fontWeight: '600',
+  challengeDesc: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: 16,
   },
 });

@@ -84,18 +84,12 @@ export const SidebarStyles = StyleSheet.create({
     color: Colors.error,
     fontSize: 16,
   },
-  ribbonButton: {
+  SideBarButton: {
     position: 'absolute',
     top: 40,
-    left: 10,
-    zIndex: 100,
-    backgroundColor: Colors.primary,
+    left: 16,
+    zIndex: 1000,
     padding: 8,
-    borderRadius: 8,
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   ribbonText: {
     color: Colors.text,

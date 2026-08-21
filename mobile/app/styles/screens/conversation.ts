@@ -212,5 +212,29 @@ export const ConversationStyles = StyleSheet.create({
     color: '#ffffff',
     fontWeight: 'bold',
     fontSize: 14,
-  }
+  },
+
+  phaseTag: {
+    fontSize: 12,
+    color: Colors.primary,
+    fontWeight: '600',
+    backgroundColor: Colors.primary + '20',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+
+  // system message styles
+  systemMessageContainer: {
+    alignItems: 'center',
+    marginVertical: 6,
+  },
+  systemMessageText: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    fontStyle: 'italic',
+    textAlign: 'center',
+    paddingHorizontal: 16,
+  },
 });
