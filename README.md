@@ -115,7 +115,6 @@ liar-game
 │   │   │   ├── ClickableUsername.tsx
 │   │   │   ├── NotificationManager.tsx
 │   │   │   ├── OngoingConversationRibbon.tsx
-│   │   │   ├── RibbonButton.tsx
 │   │   │   ├── Sidebar.tsx
 │   │   │   └── Text.tsx
 │   │   ├── context

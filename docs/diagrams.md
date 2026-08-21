@@ -145,12 +145,8 @@ erDiagram
     
     UserStatistics {
         string userId PK
-        number totalConversations
         object styleDistribution
-        object averageFeatures
-        object trends
         array achievements
-        object researchData
         datetime updatedAt
     }
 ```
@@ -393,7 +389,6 @@ sequenceDiagram
     participant Forum as Forum Service
     
     User1->>App: Request Export
-    App->>Backend: POST /api/history/:roomId/export-request
     Backend->>DB: Check Existing Requests
     Backend->>DB: Create Consent Request
     Backend-->>App: Request Created
