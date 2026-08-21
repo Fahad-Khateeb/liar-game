@@ -3,13 +3,20 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const CONVERSATION_KEY_PREFIX = 'conversation_';
 
-// ============ Conversation Logs (Classic & Challenge) ============
+// ============ Conversation Logs ============
 export const saveConversationLog = async (roomId: string, data: any) => {
   try {
     const key = `${CONVERSATION_KEY_PREFIX}${roomId}`;
     await AsyncStorage.setItem(key, JSON.stringify(data));
     console.log(`💾 ${data.mode || 'conversation'} saved locally:`, roomId);
     console.log('📝 Messages saved:', data.messages?.length || 0);
+    
+    // ✅ Verify it was saved
+    const saved = await AsyncStorage.getItem(key);
+    const parsed = saved ? JSON.parse(saved) : null;
+    console.log('✅ Verified saved data roomId:', parsed?.roomId);
+    console.log('✅ Verified saved data messages:', parsed?.messages?.length || 0);
+    
     return true;
   } catch (error) {
     console.error('❌ Failed to save conversation:', error);
@@ -55,40 +62,8 @@ export const getAllConversationLogs = async (mode?: 'classic' | 'challenge') => 
   }
 };
 
-export const deleteConversationLog = async (roomId: string) => {
-  try {
-    const key = `${CONVERSATION_KEY_PREFIX}${roomId}`;
-    await AsyncStorage.removeItem(key);
-    console.log('🗑️ Conversation deleted:', roomId);
-  } catch (error) {
-    console.error('❌ Failed to delete conversation:', error);
-  }
-};
-
-export const conversationExists = async (roomId: string): Promise<boolean> => {
-  try {
-    const key = `${CONVERSATION_KEY_PREFIX}${roomId}`;
-    const data = await AsyncStorage.getItem(key);
-    return data !== null;
-  } catch (error) {
-    return false;
-  }
-};
-
-// ============ 🧠 Analysis Reports ============
+// ============ Reports ============
 const ANALYSIS_REPORT_PREFIX = 'analysis_';
-
-export const saveAnalysisReport = async (roomId: string, data: any) => {
-  try {
-    const key = `${ANALYSIS_REPORT_PREFIX}${roomId}`;
-    await AsyncStorage.setItem(key, JSON.stringify(data));
-    console.log('🧠 Analysis report saved locally:', roomId);
-    return true;
-  } catch (error) {
-    console.error('❌ Failed to save Analysis report:', error);
-    return false;
-  }
-};
 
 export const saveReportLocal = async (report: any) => {
   try {
@@ -122,92 +97,35 @@ export const getReportLocal = async (roomId: string) => {
   }
 };
 
-export const getAllAnalysisReports = async () => {
-  try {
-    const keys = await AsyncStorage.getAllKeys();
-    const reportKeys = keys.filter(key => key.startsWith(ANALYSIS_REPORT_PREFIX));
-    const reports = [];
-    for (const key of reportKeys) {
-      const data = await AsyncStorage.getItem(key);
-      if (data) {
-        reports.push(JSON.parse(data));
-      }
-    }
-    console.log('📋 Found Analysis reports:', reports.length);
-    return reports;
-  } catch (error) {
-    console.error('❌ Failed to list Analysis reports:', error);
-    return [];
-  }
+
+// ============ Export Requests ============
+const EXPORT_KEY_PREFIX = 'export_';
+
+export const saveExportRequest = async (roomId: string, data: any) => {
+  const key = `${EXPORT_KEY_PREFIX}${roomId}`;
+  await AsyncStorage.setItem(key, JSON.stringify(data));
 };
 
-export const deleteAnalysisReport = async (roomId: string) => {
-  try {
-    const key = `${ANALYSIS_REPORT_PREFIX}${roomId}`;
-    await AsyncStorage.removeItem(key);
-    console.log('🗑️ Analysis report deleted:', roomId);
-    return true;
-  } catch (error) {
-    console.error('❌ Failed to delete Analysis report:', error);
-    return false;
-  }
+export const getExportRequest = async (roomId: string) => {
+  const key = `${EXPORT_KEY_PREFIX}${roomId}`;
+  const data = await AsyncStorage.getItem(key);
+  return data ? JSON.parse(data) : null;
 };
 
-export const analysisReportExists = async (roomId: string): Promise<boolean> => {
-  try {
-    const key = `${ANALYSIS_REPORT_PREFIX}${roomId}`;
-    const data = await AsyncStorage.getItem(key);
-    return data !== null;
-  } catch (error) {
-    return false;
-  }
+export const deleteExportRequest = async (roomId: string) => {
+  const key = `${EXPORT_KEY_PREFIX}${roomId}`;
+  await AsyncStorage.removeItem(key);
 };
 
-export const getUserAnalysisReports = async (userId: string) => {
-  try {
-    const reports = await getAllAnalysisReports();
-    const userReports = reports.filter((report: any) => report.userId === userId);
-    console.log(`📋 Found ${userReports.length} reports for user ${userId}`);
-    return userReports;
-  } catch (error) {
-    console.error('❌ Failed to get user reports:', error);
-    return [];
-  }
-};
-
-export const getLatestAnalysisReport = async () => {
-  try {
-    const reports = await getAllAnalysisReports();
-    if (reports.length === 0) return null;
-    const sorted = reports.sort((a: any, b: any) => 
-      new Date(b.createdAt || b.savedAt).getTime() - new Date(a.createdAt || a.savedAt).getTime()
-    );
-    return sorted[0] || null;
-  } catch (error) {
-    console.error('❌ Failed to get latest report:', error);
-    return null;
-  }
-};
-
-export const syncAnalysisReport = async (report: any) => {
-  if (!report || !report.roomId) {
-    console.error('❌ Invalid report for sync - missing roomId');
-    return false;
-  }
-  return await saveAnalysisReport(report.roomId, report);
-};
-
-export const clearAllAnalysisReports = async () => {
-  try {
-    const keys = await AsyncStorage.getAllKeys();
-    const reportKeys = keys.filter(key => key.startsWith(ANALYSIS_REPORT_PREFIX));
-    for (const key of reportKeys) {
-      await AsyncStorage.removeItem(key);
-    }
-    console.log('🧹 All Analysis reports cleared');
-    return true;
-  } catch (error) {
-    console.error('❌ Failed to clear reports:', error);
-    return false;
+export const updateConversationExportStatus = async (
+  roomId: string, 
+  status: 'pending' | 'approved' | 'rejected',
+  expiresAt?: string
+) => {
+  const log = await getConversationLog(roomId);
+  if (log) {
+    log.exportStatus = status;
+    if (expiresAt) log.expiresAt = expiresAt;
+    await saveConversationLog(roomId, log);
   }
 };

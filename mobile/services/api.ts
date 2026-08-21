@@ -1,7 +1,6 @@
 // mobile/services/api.ts
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import io, { Socket } from 'socket.io-client';
-import { saveReportLocal } from './localStorage';
 
 const BACKEND_URL = 'http://192.168.1.159:3000';
 
@@ -155,21 +154,21 @@ export const requestConversationAnalysis = async (
   roomId: string,
   messages: any[],
   topic: string,
-  opponentId: string,
   opponentUsername: string,
   duration: number,
-  mode: string = 'classic'
+  mode: string = 'classic',
+  challengeData?: any
 ) => {
   try {
     console.log('🧠 Requesting analysis for room:', roomId);
     const response = await apiRequest(`/api/analyze/${roomId}`, 'POST', {
       messages: messages,
       topic: topic,
-      opponentId: opponentId,
       opponentUsername: opponentUsername,
       duration: duration,
       mode: mode,
       topicCategory: 'General',
+      challengeData: challengeData || null,
       _startTime: Date.now()
     });
     console.log('✅ Analysis request completed');
@@ -180,58 +179,12 @@ export const requestConversationAnalysis = async (
   }
 };
 
-export const getConversationAnalysis = async (roomId: string) => {
-  try {
-    console.log('🔍 Getting analysis for room:', roomId);
-    const response = await apiRequest(`/api/analysis/${roomId}`, 'GET');
-    
-    if (response && response.analysis) {
-      await saveReportLocal(response.analysis);
-      return response.analysis;
-    }
-    
-    if (response && response.report) {
-      await saveReportLocal(response.report);
-      return response.report;
-    }
-    
-    return null;
-  } catch (error: any) {
-    if (error.message?.includes('404') || error.message?.includes('not found')) {
-      console.log('ℹ️ No analysis found for room:', roomId);
-      return null;
-    }
-    console.error('❌ Failed to get analysis:', error);
-    return null;
-  }
-};
-
-export const getUserAnalysisReports = async (limit: number = 20, offset: number = 0) => {
-  try {
-    const response = await apiRequest(`/api/reports?limit=${limit}&offset=${offset}`, 'GET');
-    return response.reports || [];
-  } catch (error) {
-    console.error('❌ Failed to get user reports:', error);
-    return [];
-  }
-};
-
-export const getUserStats = async () => {
+export const getUserStatistics = async () => {
   try {
     const response = await apiRequest('/api/stats', 'GET');
     return response.stats || null;
   } catch (error) {
     console.error('❌ Failed to get user stats:', error);
-    return null;
-  }
-};
-
-export const getAnalysisReport = async (reportId: string) => {
-  try {
-    const response = await apiRequest(`/api/report/${reportId}`, 'GET');
-    return response.report || null;
-  } catch (error) {
-    console.error('❌ Failed to get report:', error);
     return null;
   }
 };
