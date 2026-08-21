@@ -44,23 +44,8 @@ export interface AverageFeatures {
     conditionals: number;
 }
 
-export interface Trends {
-    dates: Date[];
-    messageCounts: number[];
-}
-
 export interface SegmentationData {
     conversations: number;
-}
-
-export interface Segmentation {
-    early: SegmentationData;
-    mid: SegmentationData;
-    late: SegmentationData;
-}
-
-export interface ResearchData {
-    totalAnalyzedConversations: number;
 }
 
 export interface Achievement {
@@ -79,9 +64,7 @@ export interface ReportMessage {
 
 export interface AnalysisReport {
     roomId: string;
-    userId: string;
     username: string;
-    opponentId: string;
     opponentUsername: string;
     session: {
         topic: string;
@@ -143,21 +126,22 @@ export interface CombinedAnalysis {
     combined_summary: string;
 }
 
-export interface UserStats {
-    userId: string;
-    username: string;
-    totalConversations: number;
-    totalMessages: number;
-    averageMessagesPerConversation: number;
-    averageWordsPerMessage: number;
-    completionRate: number;
-    averageFeatures: AverageFeatures;
-    trends: Trends;
-    segmentation: Segmentation;
-    researchData: ResearchData;
-    achievements: Achievement[];
-    createdAt: Date;
-    updatedAt: Date;
+export interface ChallengeStats {
+  totalSessions: number;
+  honesty: number;        // average %
+  trust: number;          // average %
+  deduction: number;      // average %
+  pickPrediction: number; // average %
+  guessPrediction: number;// average %
+  originalPickPreference: {
+    red: number;
+    blue: number;
+  };
+  finalPickPreference: {
+    red: number;
+    blue: number;
+  };
+  consistency: number;    // % where originalPick == finalPick
 }
 
 export type SegmentType = 'early' | 'mid' | 'late';

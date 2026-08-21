@@ -3,7 +3,6 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import User from '../models/User';
-import ConversationHistory from '../models/ConversationHistory';
 import { config } from '../config';
 
 
@@ -28,7 +27,6 @@ export const register = async (req: Request, res: Response) => {
       user: {
         id: user._id,
         username: user.username,
-        totalConversations: user.totalConversations || 0
       }
     });
   } catch (error) {
@@ -62,7 +60,6 @@ export const login = async (req: Request, res: Response) => {
       user: {
         id: user._id,
         username: user.username,
-        totalConversations: user.totalConversations || 0
       }
     });
   } catch (error) {
@@ -78,40 +75,7 @@ export const getMe = async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    // ✅ Get total conversations (completed only)
-    const totalConversations = await ConversationHistory.countDocuments({
-      'participants.userId': req.userId,
-      status: 'completed'
-    });
-
-    // ✅ Get top topics (from completed conversations)
-    const conversations = await ConversationHistory.find({
-      'participants.userId': req.userId,
-      status: 'completed'
-    }).select('topic');
-
-    // Count topics
-    const topicCount: { [key: string]: { name: string; count: number } } = {};
-    conversations.forEach(conversation => {
-      const topicId = conversation.topic.id;
-      const topicName = conversation.topic.title;
-      if (topicCount[topicId]) {
-        topicCount[topicId].count++;
-      } else {
-        topicCount[topicId] = { name: topicName, count: 1 };
-      }
-    });
-
-    // Sort and get top 5
-    const topTopics = Object.values(topicCount)
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5);
-
-    res.json({
-      ...user.toObject(),
-      totalConversations,
-      topTopics
-    });
+    res.json(user.toObject());
   } catch (error) {
     console.error('Get me error:', error);
     res.status(500).json({ error: 'Failed to get user' });

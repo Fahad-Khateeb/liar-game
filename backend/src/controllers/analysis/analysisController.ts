@@ -5,12 +5,9 @@ import UserStatistics from '../../models/UserStatistics';
 import { analysisService } from '../../services/AnalysisService';
 import { extractMessages, createConversationContext, validateAnalysisRequest } from './analysisHelpers';
 import { mapFeatures } from './analysisFeatureMapper';
-import { updateOverviewStats, updateFeatureAverages, updateTrends, 
-    updateSegmentation, updateResearchData, generateStatsFromReports } from './analysisStatistics';
+import { updateChallengeStats, generateStatsFromReports } from './analysisStatistics';
 import { checkAchievements } from './analysisAchievements';
-import { AnalysisReport as IAnalysisReport, 
-  UserStats, ReportMessage
-} from './types';
+import { AnalysisReport as IAnalysisReport, ReportMessage } from './types';
 
 export class AnalysisController {
   
@@ -19,7 +16,7 @@ export class AnalysisController {
       const { roomId } = req.params;
       const userId = req.userId;
       const username = req.username || 'user';
-      const { messages, topic, opponentId, opponentUsername, topicCategory, duration, mode } = req.body;
+      const { messages, topic, opponentUsername, topicCategory, duration, mode, challengeData } = req.body;
 
       validateAnalysisRequest(messages, userId);
 
@@ -49,10 +46,9 @@ export class AnalysisController {
 
       const report = new AnalysisReport({
         roomId,
-        userId,
         username,
-        opponentId: opponentId || 'unknown',
         opponentUsername: opponentUsername || 'opponent',
+        challengeData: challengeData || null,
         session: {
           topic: topic || 'General Conversation',
           topicCategory: topicCategory || 'General',
@@ -92,34 +88,15 @@ export class AnalysisController {
       });
 
       await report.save();
+      console.log('📊 Report saved, updating user statistics...');
       await AnalysisController.updateUserStatistics(userId!, username, report);
+      console.log('📊 User statistics updated successfully');
 
       res.json({ success: true, message: 'Analysis completed', report });
 
     } catch (error: any) {
       console.error('❌ Analysis error:', error);
       res.status(500).json({ error: 'Analysis failed', details: error.message });
-    }
-  }
-
-  static async getAnalysisByRoom(req: Request, res: Response) {
-    try {
-      const { roomId } = req.params;
-      const userId = req.userId;
-
-      if (!userId) {
-        return res.status(401).json({ error: 'User not authenticated' });
-      }
-
-      const report = await AnalysisReport.findOne({ roomId, userId });
-      if (!report) {
-        return res.status(404).json({ error: 'Analysis not found for this conversation', roomId });
-      }
-      
-      res.json({ analysis: report });
-    } catch (error: any) {
-      console.error('❌ Error getting analysis:', error);
-      res.status(500).json({ error: error.message });
     }
   }
 
@@ -139,73 +116,24 @@ export class AnalysisController {
     }
   }
 
-  static async updateUserStatistics(userId: string, username: string, report: IAnalysisReport): Promise<UserStats> {
+  static async updateUserStatistics(userId: string, username: string, report: IAnalysisReport): Promise<any> {
     try {
       let stats = await UserStatistics.findOne({ userId });
       if (!stats) {
         stats = new UserStatistics({ userId, username });
       }
-
-      const oldCount = stats.totalConversations;
-      const features = report.features;
-
-      updateOverviewStats(stats, report, oldCount);
-      updateFeatureAverages(stats, features, oldCount);
-      updateTrends(stats, report, features);
-      updateSegmentation(stats, report, features);
-      updateResearchData(stats);
-      await checkAchievements(stats, report);
-
+      
+      updateChallengeStats(stats, report);
+      // await checkAchievements(stats, report); --- to be done later
       await stats.save();
-      return stats as UserStats;
-
+      
     } catch (error) {
       console.error('Error updating statistics:', error);
       throw error;
     }
   }
 
-  static async getUserReports(req: Request, res: Response) {
-    try {
-      const userId = req.userId;
-      if (!userId) {
-        return res.status(401).json({ error: 'User not authenticated' });
-      }
-
-      const { limit = 20, offset = 0 } = req.query;
-      const reports = await AnalysisReport.find({ userId })
-        .sort({ createdAt: -1 })
-        .limit(Number(limit))
-        .skip(Number(offset));
-      const total = await AnalysisReport.countDocuments({ userId });
-
-      res.json({ reports, pagination: { total, limit: Number(limit), offset: Number(offset) } });
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  }
-
-  static async getReport(req: Request, res: Response) {
-    try {
-      const { reportId } = req.params;
-      const userId = req.userId;
-
-      if (!userId) {
-        return res.status(401).json({ error: 'User not authenticated' });
-      }
-
-      const report = await AnalysisReport.findOne({ _id: reportId, userId });
-      if (!report) {
-        return res.status(404).json({ error: 'Report not found' });
-      }
-      
-      res.json({ report });
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  }
-
-  static async getUserStats(req: Request, res: Response) {
+  static async getUserStatistics(req: Request, res: Response) {
     try {
       const userId = req.userId;
       if (!userId) {
