@@ -108,7 +108,7 @@ router.get('/posts/:postId', authenticate, async (req: Request, res: Response) =
   }
 });
 
-// Create forum post (handling different types, with(out) conversation log)
+// Create forum post (handling different types, with/without conversation log)
 router.post('/posts', authenticate, async (req: Request, res: Response) => {
   try {
     const { roomId, title, content, type, conversationLog } = req.body;
@@ -126,11 +126,11 @@ router.post('/posts', authenticate, async (req: Request, res: Response) => {
       }
     }
     
-    // ✅ Get user info for author
+    // Get user info for author
     const User = require('../models/User').default;
     const user = await User.findById(userId).select('username');
     
-    // ✅ Handle different post types
+    // Handle different post types
     let postData: any = {
       roomId: roomId || `general_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
       title: title.trim(),
@@ -143,51 +143,21 @@ router.post('/posts', authenticate, async (req: Request, res: Response) => {
       upvotes: 1,
     };
     
-    // ✅ For conversation posts, get the conversation log and verify participation
-    if (type === 'conversation' && roomId) {
-      const ConversationHistory = require('../models/ConversationHistory').default;
-      const conversation = await ConversationHistory.findOne({ roomId });
-      
-      if (!conversation) {
-        return res.status(404).json({ error: 'Conversation not found' });
-      }
-      
-      // Verify user is a participant
-      const isParticipant = conversation.participants.some((p: any) => p.userId === userId);
-      if (!isParticipant) {
-        return res.status(403).json({ error: 'Only conversation participants can share' });
-      }
-      
-      // Get participant username
-      const participant = conversation.participants.find((p: any) => p.userId === userId);
-      postData.author.username = participant?.username || user?.username || 'User';
-      
-      // Add conversation log
-      postData.conversationLog = {
-        topic: {
-          id: conversation.topic.id,
-          title: conversation.topic.title,
-          category: conversation.topic.category || 'general'
-        },
-        participants: conversation.participants.map((p: any) => ({
-          userId: p.userId,
-          username: p.username
-        })),
-        duration: conversation.duration
-      };
+    // For conversation posts, use conversationLog from request
+    if (type === 'conversation' && roomId && conversationLog) {
+      postData.conversationLog = conversationLog;
     }
     
-    // ✅ For general/challenge posts, ONLY add conversationLog if provided in request
-    // Otherwise, leave it undefined (will be omitted from the document)
+    // For general/challenge posts, add conversationLog if provided
     if (type !== 'conversation' && conversationLog) {
       postData.conversationLog = conversationLog;
     }
     
-    // ✅ Create the post - conversationLog will be undefined for general posts
+    // Create the post
     const post = new ForumPost(postData);
     await post.save();
     
-    // ✅ Auto-upvote for the author
+    // Auto-upvote for the author
     const vote = new Vote({
       userId,
       targetId: post.roomId,
