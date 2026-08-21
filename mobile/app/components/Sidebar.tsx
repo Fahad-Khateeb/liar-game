@@ -13,6 +13,12 @@ interface SidebarProps {
   currentScreen: string;
 }
 
+export const SideBarButton = ({ onPress }: { onPress: () => void }) => (
+  <TouchableOpacity style={SidebarStyles.SideBarButton} onPress={onPress}>
+    <Text style={SidebarStyles.ribbonText}>☰</Text>
+  </TouchableOpacity>
+);
+
 export default function Sidebar({ isOpen, onClose, navigation, currentScreen }: SidebarProps) {
   const { logout } = useAuth();
 

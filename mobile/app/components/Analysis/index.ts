@@ -1,3 +1,4 @@
+// mobile/app/components/Analysis/index.ts
 export { AnalysisHeader } from './AnalysisHeader';
 export { AnalysisOverview } from './AnalysisOverview';
 export { UserToggle } from './UserToggle';

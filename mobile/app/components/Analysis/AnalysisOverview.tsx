@@ -1,3 +1,4 @@
+// mobile/app/components/Analysis/AnalysisOverview.tsx
 import React from 'react';
 import { View } from 'react-native';
 import { Text } from '../Text';
