@@ -37,49 +37,52 @@ export default function HistoryScreen({ navigation }: any) {
   const [refreshing, setRefreshing] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-
   const clearAllHistory = async () => {
-  Alert.alert(
-    'Clear History',
-    'Are you sure you want to delete all conversation history?',
-    [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Clear All',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            const keys = await AsyncStorage.getAllKeys();
-            const logKeys = keys.filter(k => k.startsWith('conversation_') || k.startsWith('analysis_'));
-            await AsyncStorage.multiRemove(logKeys);
-            setHistory([]);
-            Alert.alert('Cleared', 'All history has been cleared.');
-          } catch (error) {
-            Alert.alert('Error', 'Failed to clear history');
+    Alert.alert(
+      'Clear History',
+      'Are you sure you want to delete all conversation history?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Clear All',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const keys = await AsyncStorage.getAllKeys();
+              const logKeys = keys.filter(k => k.startsWith('conversation_') || k.startsWith('analysis_'));
+              await AsyncStorage.multiRemove(logKeys);
+              setHistory([]);
+              Alert.alert('Cleared', 'All history has been cleared.');
+            } catch (error) {
+              Alert.alert('Error', 'Failed to clear history');
+            }
           }
         }
-      }
-    ]
-  );
-};
+      ]
+    );
+  };
 
   useEffect(() => {
     fetchHistory();
   }, []);
 
   const fetchHistory = async () => {
-  try {
-    const logs = await getAllConversationLogs();
-    console.log('📊 Logs with roomIds:', logs.map(l => ({ roomId: l.roomId, topic: l.topic })));
-    console.log('📊 Logs:', logs.map(l => ({ roomId: l.roomId, topic: l.topic })));
-    setHistory(logs || []);
-  } catch (error) {
-    Alert.alert('Error', 'Failed to load history');
-  } finally {
-    setLoading(false);
-    setRefreshing(false);
-  }
-};
+    try {
+      const logs = await getAllConversationLogs();
+      // Sort by startedAt descending (latest first)
+      const sortedLogs = logs.sort((a, b) => {
+        const dateA = new Date(a.startedAt).getTime();
+        const dateB = new Date(b.startedAt).getTime();
+        return dateB - dateA;
+      });
+      setHistory(sortedLogs);
+    } catch (error) {
+      Alert.alert('Error', 'Failed to load history');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -168,7 +171,6 @@ export default function HistoryScreen({ navigation }: any) {
 
   return (
     <View style={HistoryStyles.container}>
-
       <View style={HistoryStyles.header}>
         <Text style={HistoryStyles.title}>📜 Conversation History</Text>
         <TouchableOpacity onPress={clearAllHistory}>

@@ -19,6 +19,9 @@ export const ChallengeStyles = StyleSheet.create({
     fontSize: 16,
   },
   header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
@@ -122,6 +125,7 @@ export const ChallengeStyles = StyleSheet.create({
     paddingVertical: 4,
   },
   typingIndicator: {
+    marginLeft: 18,
     fontSize: 12,
     color: Colors.textSecondary,
     fontStyle: 'italic',
@@ -493,12 +497,12 @@ export const ChallengeStyles = StyleSheet.create({
   },
   aftermathBtn: {
     paddingVertical: 10,
-    paddingHorizontal: 20,
+    paddingHorizontal: 10,
     backgroundColor: Colors.primary,
     borderRadius: 8,
   },
   aftermathBtnText: {
-    fontSize: 14,
+    fontSize: 10,
     color: Colors.text,
     fontWeight: '600',
   },
@@ -667,5 +671,20 @@ export const ChallengeStyles = StyleSheet.create({
     color: Colors.text,
     marginBottom: 8,
     marginTop: 4,
+  },
+  toggleBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    borderRadius: 20,
+    backgroundColor: Colors.border,
+    marginHorizontal: 4,
+  },
+  toggleBtnActive: {
+    backgroundColor: Colors.primary,
+  },
+  toggleBtnText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: Colors.text,
   },
 });

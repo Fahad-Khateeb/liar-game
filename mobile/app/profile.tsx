@@ -8,6 +8,7 @@ import { Colors, ProfileStyles } from './styles';
 import Sidebar, { SideBarButton } from './components/Sidebar';
 import { useRoute } from '@react-navigation/native';
 import { BarChart, PieChart, LineChart } from './components/Charts';
+import { getUserStatistics } from '../services/api';
 
 type ProfileRouteParams = {
   userId?: string;
@@ -51,7 +52,7 @@ export default function ProfileScreen({ navigation }: any) {
       const data = await apiRequest(`/api/users/${targetUserId}`, 'GET');
       setUser(data);
       setIsOwner(false);
-      const stats = await apiRequest('/api/stats', 'GET');
+      const stats = await getUserStatistics();
       setChallengeStats(stats?.stats?.challengeStats || null);
       setTrendHistory(stats?.stats?.trendHistory || []);
     } catch (error) {
@@ -161,9 +162,7 @@ export default function ProfileScreen({ navigation }: any) {
             <BarChart label="Guess Prediction" value={challengeStats.guessPrediction || 0} color="#e67e22" />
 
             {/* Line Chart - Trends */}
-            <View style={{ marginTop: 16, width: '100%' }}>
               <LineChart data={chartData} xLabels={xLabels} />
-            </View>
             
             {/* Pie Charts */}
             <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginTop: 8, width: '100%' }}>

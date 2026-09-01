@@ -62,27 +62,6 @@ export interface ReportMessage {
     position: number;
 }
 
-export interface AnalysisReport {
-    roomId: string;
-    username: string;
-    opponentUsername: string;
-    session: {
-        topic: string;
-        topicCategory: string;
-        duration: number;
-        date: Date;
-        mode: 'classic' | 'challenge';
-    };
-    userMessages: ReportMessage[];
-    opponentMessages: ReportMessage[];
-    conversationContext: string;
-    features: FeatureMap;
-    opponentFeatures?: FeatureMap;
-    processingTime: number;
-    createdAt: Date;
-    updatedAt: Date;
-}
-
 // Critical: MNLI entailment scores (per user)
 export interface CriticalThinkingData {
     entailment_score: number;

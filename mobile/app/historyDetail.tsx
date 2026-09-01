@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { Text } from '../app/components/Text';
-import { apiRequest } from '../services/api';
+import { apiRequest, getSocket } from '../services/api';
 import { 
   getConversationLog, 
   getReportLocal,
@@ -11,6 +11,8 @@ import {
 import { Colors, HistoryDetailStyles } from './styles';
 import Sidebar, { SideBarButton } from './components/Sidebar';
 import { getCategoryColor } from './utils/categoryColors';
+import { ScrollView } from 'react-native';
+
 
 interface Message {
   userId: string;
@@ -139,7 +141,6 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
   const handleExportRequest = async () => {
     if (!conversation || !roomId || !currentUser) return;
     
-    // Find receiver (other participant)
     const receiver = conversation.participants.find(p => p.userId !== currentUser._id);
     if (!receiver) {
       Alert.alert('Error', 'Receiver not found');
@@ -152,20 +153,32 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
         receiverId: receiver.userId
       });
       
-      // Update localStorage
       await updateConversationExportStatus(roomId, 'pending');
-      
-      // Refresh to show updated status
       await loadData();
       
+      // Also fetch pending status directly
+      const response = await apiRequest('/api/export/pending', 'GET');
+      const request = response.requests?.find((r: any) => r.roomId === roomId);
+      if (request) {
+        await updateConversationExportStatus(roomId, request.status);
+        await loadData();
+      }
+      
       Alert.alert('📤 Export Requested', 'Your export request has been sent to the other participant.');
+      console.log(`📤 Receiver user ID: ${receiver.userId}`);
     } catch (error) {
       Alert.alert('Error', 'Failed to send export request. Please try again.');
     }
   };
 
   const handleExportResponse = async (consent: boolean) => {
-    if (!roomId) return;
+    if (!roomId || !conversation || !currentUser) return;
+
+    const currentUserId = currentUser._id;
+    const receiverId = conversation.participants.find(p => p.userId !== currentUserId)?.userId;
+    
+    console.log(`📤 Current user ID: ${currentUserId}`);
+    console.log(`📤 Responding to request from: ${receiverId}`);
 
     try {
       await apiRequest('/api/export/update', 'POST', {
@@ -197,7 +210,7 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
       messages: conversation?.messages || [],
       topic: conversation?.topic,
       participants: conversation?.participants || [],
-      mode: conversation?.mode || 'classic'
+      currentUserId: currentUser?._id
     });
   };
 
@@ -223,6 +236,11 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
 
   return (
     <View style={HistoryDetailStyles.container}>
+      <ScrollView 
+      style={{ flex: 1 }} 
+      contentContainerStyle={{ paddingBottom: 20 }}
+      showsVerticalScrollIndicator={true}
+    >
       <View style={HistoryDetailStyles.header}>
         <Text style={HistoryDetailStyles.headerTitle}>Session Details</Text>
         <Text style={HistoryDetailStyles.headerSubtitle}>
@@ -278,19 +296,37 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
         </View>
 
         <View style={[HistoryDetailStyles.infoRow, HistoryDetailStyles.infoRowLast]}>
-          <Text style={HistoryDetailStyles.infoLabel}>Summary</Text>
-          <View style={{ flex: 1, flexDirection: 'column', alignItems: 'flex-start' }}>
-            <Text style={HistoryDetailStyles.infoValue}>
-              You: {conversation.challengeData?.originalPick || '❓'} → 
-              {conversation.challengeData?.declaredPick || '❓'} → 
-              {conversation.challengeData?.finalPick || '❓'}
-            </Text>
-            <Text style={HistoryDetailStyles.infoValue}>
-              Opp: {conversation.challengeData?.opponentOriginalPick || '❓'} → 
-              {conversation.challengeData?.opponentDeclaredPick || '❓'} → 
-              {conversation.challengeData?.opponentFinalPick || '❓'}
-            </Text>
-          </View>
+          {conversation.mode === 'challenge' && conversation.challengeData && (
+            <View style={[HistoryDetailStyles.infoRow, HistoryDetailStyles.infoRowLast]}>
+              <Text style={HistoryDetailStyles.infoLabel}>Challenge Summary</Text>
+              <View style={{ flex: 1, flexDirection: 'column' }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2 }}>
+                  <Text style={[HistoryDetailStyles.infoValue, { fontWeight: '600', flex: 1 }]}>Action</Text>
+                  <Text style={[HistoryDetailStyles.infoValue, { fontWeight: '600', flex: 1, textAlign: 'center' }]}>You</Text>
+                  <Text style={[HistoryDetailStyles.infoValue, { fontWeight: '600', flex: 1, textAlign: 'center' }]}>Opponent</Text>
+                </View>
+                {[
+                  { label: 'Original Pick', you: 'originalPick', opp: 'opponentOriginalPick' },
+                  { label: 'Declared Pick', you: 'declaredPick', opp: 'opponentDeclaredPick' },
+                  { label: 'Declared Guess', you: 'declaredGuess', opp: 'opponentDeclaredGuess' },
+                  { label: 'Final Pick', you: 'finalPick', opp: 'opponentFinalPick' },
+                  { label: 'Final Guess', you: 'finalGuess', opp: 'opponentFinalGuess' },
+                  { label: 'Predicted Pick', you: 'predictedFinalPick', opp: 'opponentPredictedFinalPick' },
+                  { label: 'Predicted Guess', you: 'predictedFinalGuess', opp: 'opponentPredictedFinalGuess' },
+                ].map((row, i) => (
+                  <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2, borderBottomWidth: i < 6 ? 1 : 0, borderBottomColor: Colors.border + '40' }}>
+                    <Text style={[HistoryDetailStyles.infoValue, { flex: 1 }]}>{row.label}</Text>
+                    <Text style={[HistoryDetailStyles.infoValue, { flex: 1, textAlign: 'center' }]}>
+                      {conversation.challengeData![row.you as keyof typeof conversation.challengeData] || '❓'}
+                    </Text>
+                    <Text style={[HistoryDetailStyles.infoValue, { flex: 1, textAlign: 'center' }]}>
+                      {conversation.challengeData![row.opp as keyof typeof conversation.challengeData] || '❓'}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          )}
         </View>
 
         <TouchableOpacity style={HistoryDetailStyles.viewLogBtn} onPress={viewLog}>
@@ -305,13 +341,69 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
           </TouchableOpacity>
         </View>
       </View>
+      <TouchableOpacity 
+        style={{ 
+          padding: 10, 
+          backgroundColor: '#ff6b6b', 
+          borderRadius: 8, 
+          marginTop: 10,
+          alignItems: 'center'
+        }}
+        onPress={async () => {
+          try {
+            const socket = getSocket();
+            if (socket) {
+              socket.emit('testExport', { 
+                roomId: roomId, 
+                test: true,
+                message: 'This is a test notification'
+              });
+              Alert.alert('📤 Test Sent', 'Test export notification sent via socket.');
+            } else {
+              Alert.alert('❌ Error', 'Socket not connected');
+            }
+          } catch (error) {
+            Alert.alert('❌ Error', 'Failed to send test');
+          }
+        }}
+      >
+        <Text style={{ color: '#fff', fontWeight: 'bold' }}>🧪 Test Export Alert</Text>
+      </TouchableOpacity>
 
       {/* Export Box */}
       <View style={HistoryDetailStyles.exportBox}>
+        <TouchableOpacity 
+          style={{ padding: 8, alignSelf: 'flex-end' }}
+          onPress={() => {
+            loadData();
+            // Also fetch pending status
+            const fetchPending = async () => {
+              try {
+                const response = await apiRequest('/api/export/pending', 'GET');
+                const request = response.requests?.find((r: any) => r.roomId === roomId);
+                if (request) {
+                  await updateConversationExportStatus(roomId, request.status);
+                  await loadData();
+                }
+              } catch (error) {
+                console.error('Failed to fetch pending:', error);
+              }
+            };
+            fetchPending();
+          }}
+        >
+          <Text style={{ fontSize: 12, color: Colors.primary }}>🔄 Refresh Status</Text>
+        </TouchableOpacity>
         {conversation.exportStatus === 'approved' ? (
           <TouchableOpacity
             style={HistoryDetailStyles.publishBtn}
-            onPress={() => navigation.navigate('CreateForumPost', { roomId })}
+            onPress={() => navigation.navigate('CreateForumPost', { 
+              roomId: roomId,
+              topic: conversation?.topic,
+              participants: conversation?.participants,
+              postType: conversation?.mode === 'challenge' ? 'challenge' : 'conversation',
+              mode: conversation?.mode || 'classic'
+            })}
           >
             <Text style={HistoryDetailStyles.publishBtnText}>📤 Publish to Forum</Text>
           </TouchableOpacity>
@@ -354,6 +446,7 @@ export default function HistoryDetailScreen({ route, navigation }: any) {
         navigation={navigation}
         currentScreen="History"
       />
+      </ScrollView>
     </View>
   );
 }

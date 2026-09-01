@@ -54,7 +54,8 @@ interface ChallengeState {
 }
 
 export default function ChallengeScreen({ route, navigation }: any) {
-  const { roomId } = route.params || {};
+  const { roomId, opponent, opponentId } = route.params || {};
+
   const [state, setState] = useState<ChallengeState>({
     phase: 'pick',
     timeLeft: CHALLENGE_DURATIONS.pick,
@@ -86,29 +87,60 @@ export default function ChallengeScreen({ route, navigation }: any) {
   const [analysisResult, setAnalysisResult] = useState<any>(null);
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [showResults, setShowResults] = useState(false);
-  const [opponentName, setOpponentName] = useState('Opponent');
   const [modalType, setModalType] = useState<'pick' | 'declarePick' | 'declareGuess' | 'finalPick' | 'finalGuess' | 'predictedPick' | 'predictedGuess' | null>(null);
-
   const socket = getSocket();
   const { user } = useAuth();
   const flatListRef = useRef<FlatList>(null);
   const { setIsInConversation } = useConversation();
+  const messagesRef = useRef<Message[]>([]);
+  const [viewingOpponent, setViewingOpponent] = useState(false);
+  const analysisResultRef = useRef<any>(null);
+  const challengeDataRef = useRef<any>(null);
+
+  useEffect(() => {
+    if (state.phase === 'aftermath' && state.opponentFinalPick) {
+      console.log('📊 Opponent final data ready, saving...');
+      saveConversation();
+    }
+  }, [state.phase, state.opponentFinalPick]);
+
+  useEffect(() => {
+    analysisResultRef.current = analysisResult;
+  }, [analysisResult]);
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
+  // Save challenge data ref whenever state updates
+  useEffect(() => {
+    challengeDataRef.current = {
+      originalPick: state.originalPick,
+      declaredPick: state.declaredPick,
+      declaredGuess: state.declaredGuess,
+      finalPick: state.finalPick,
+      finalGuess: state.finalGuess,
+      predictedFinalPick: state.predictedFinalPick,
+      predictedFinalGuess: state.predictedFinalGuess,
+      opponentOriginalPick: state.opponentOriginalPick,
+      opponentDeclaredPick: state.opponentDeclaredPick,
+      opponentDeclaredGuess: state.opponentDeclaredGuess,
+      opponentFinalPick: state.opponentFinalPick,
+      opponentFinalGuess: state.opponentFinalGuess,
+      opponentPredictedFinalPick: state.opponentPredictedFinalPick,
+      opponentPredictedFinalGuess: state.opponentPredictedFinalGuess,
+    };
+  }, [state]);
 
   // ============ JOIN ROOM ============
   useEffect(() => {
     if (!roomId || !socket || !user) return;
-
-    setIsInConversation(true);
-    const opponent = route.params?.opponent || 'Opponent';
-    setOpponentName(opponent);
 
     socket.emit('joinChallenge', {
       roomId,
       userId: user.id,
       username: user.username,
     });
-
-    // ============ SOCKET LISTENERS ============
 
     socket.on('connect', () => {
       console.log('🔄 Socket reconnected, rejoining challenge');
@@ -120,7 +152,7 @@ export default function ChallengeScreen({ route, navigation }: any) {
       socket.emit('syncChallengeState', { roomId });
     });
 
-    const onPhaseTransition = (data: { phase: 'pick' | 'declare' | 'decide' | 'aftermath'; timeLeft?: number }) => {
+    const onPhaseTransition = async (data: { phase: 'pick' | 'declare' | 'decide' | 'aftermath'; timeLeft?: number }) => {
       console.log('🔄 Phase transition:', data.phase);
       setState(prev => ({
         ...prev,
@@ -129,7 +161,20 @@ export default function ChallengeScreen({ route, navigation }: any) {
       }));
       if (data.phase === 'aftermath') {
         setShowResults(true);
-        triggerAnalysis();
+        
+        // Wait for opponent final data (max 5 seconds)
+        let attempts = 0;
+        while (!state.opponentFinalPick && attempts < 25) {
+          await new Promise(resolve => setTimeout(resolve, 200));
+          attempts++;
+        }
+        
+        console.log('📊 Opponent final data available:', state.opponentFinalPick);
+        await saveConversation();
+        const saved = await getConversationLog(roomId);
+        if (saved) {
+          triggerAnalysis();
+        }
       }
     };
 
@@ -156,6 +201,7 @@ export default function ChallengeScreen({ route, navigation }: any) {
     };
 
     const onOpponentFullData = (data: { originalPick: Option; declaredPick: Option; declaredGuess: Option }) => {
+      console.log('📥 OpponentFullData received:', data);
       setState(prev => ({
         ...prev,
         opponentOriginalPick: data.originalPick || prev.opponentOriginalPick,
@@ -165,6 +211,7 @@ export default function ChallengeScreen({ route, navigation }: any) {
     };
 
     const onOpponentFinal = (data: { finalPick: Option; finalGuess: Option; predictedFinalPick: Option; predictedFinalGuess: Option }) => {
+      console.log('📥 OpponentFinal received:', data);
       setState(prev => ({
         ...prev,
         opponentFinalPick: data.finalPick || prev.opponentFinalPick,
@@ -183,11 +230,13 @@ export default function ChallengeScreen({ route, navigation }: any) {
     };
 
     const onSystemMessage = (message: Message) => {
+      console.log('📨 System message:', message.text);
       setMessages(prev => [...prev, message]);
       setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
     };
 
     const onNewMessage = (message: Message) => {
+      console.log('📨 New message:', message.text);
       setMessages(prev => [...prev, message]);
       setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
     };
@@ -225,9 +274,20 @@ export default function ChallengeScreen({ route, navigation }: any) {
       }));
     };
 
-    const onConversationEnded = async (data: { reason: string }) => {
+    const onChallengeEnded = async (data: { reason: string }) => {
+      console.log('🔴 onChallengeEnded called, reason:', data.reason);
+      
       if (data.reason === 'completed') {
+        // Ensure we have the latest challenge data from the saved log
+        const savedLog = await getConversationLog(roomId);
+        if (savedLog && savedLog.challengeData) {
+          // Update ref with saved data
+          challengeDataRef.current = savedLog.challengeData;
+        }
+        
         await saveConversation();
+        console.log('✅ Conversation saved');
+        
         Alert.alert(
           '✅ Session Completed',
           'Your log and analysis have been saved. Would you like to request export?',
@@ -253,6 +313,7 @@ export default function ChallengeScreen({ route, navigation }: any) {
       } else {
         Alert.alert('Session Cancelled', 'The session was cancelled.');
       }
+      
       setIsInConversation(false);
       navigation.navigate('Home');
     };
@@ -267,9 +328,11 @@ export default function ChallengeScreen({ route, navigation }: any) {
     socket.on('newMessage', onNewMessage);
     socket.on('userTyping', onUserTyping);
     socket.on('challengeStateSync', onStateSync);
-    socket.on('conversationEnded', onConversationEnded);
+    socket.on('challengeEnded', (data) => {
+      console.log('🔴🔴🔴 challengeEnded RECEIVED on frontend!', data);
+      onChallengeEnded(data);
+    });
 
-    // Request initial sync
     socket.emit('syncChallengeState', { roomId });
 
     return () => {
@@ -284,17 +347,23 @@ export default function ChallengeScreen({ route, navigation }: any) {
       socket.off('newMessage', onNewMessage);
       socket.off('userTyping', onUserTyping);
       socket.off('challengeStateSync', onStateSync);
-      socket.off('conversationEnded', onConversationEnded);
+      socket.off('challengeEnded', onChallengeEnded);
       setIsInConversation(false);
     };
   }, [roomId, socket, user]);
 
-  // ============ ANALYSIS ============
   const triggerAnalysis = useCallback(async () => {
     if (!user || !roomId) return;
     setAnalysisLoading(true);
 
-    const formattedMessages = messages.map(msg => ({
+    const saved = await getConversationLog(roomId);
+    if (!saved || !saved.messages || saved.messages.length === 0) {
+      console.log('⚠️ No saved messages found');
+      setAnalysisLoading(false);
+      return;
+    }
+
+    const formattedMessages = saved.messages.map((msg: any) => ({
       text: msg.text,
       sender: msg.userId === user.id ? 'user' : 'opponent',
       senderId: msg.userId
@@ -305,70 +374,71 @@ export default function ChallengeScreen({ route, navigation }: any) {
         roomId,
         formattedMessages,
         'Red or Blue',
-        opponentName || 'Opponent',
+        opponent || 'Opponent',
         0,
         'challenge',
-        {
-          originalPick: state.originalPick,
-          declaredPick: state.declaredPick,
-          declaredGuess: state.declaredGuess,
-          finalPick: state.finalPick,
-          finalGuess: state.finalGuess,
-          predictedFinalPick: state.predictedFinalPick,
-          predictedFinalGuess: state.predictedFinalGuess,
-          opponentOriginalPick: state.opponentOriginalPick,
-          opponentDeclaredPick: state.opponentDeclaredPick,
-          opponentDeclaredGuess: state.opponentDeclaredGuess,
-          opponentFinalPick: state.opponentFinalPick,
-          opponentFinalGuess: state.opponentFinalGuess,
-          opponentPredictedFinalPick: state.opponentPredictedFinalPick,
-          opponentPredictedFinalGuess: state.opponentPredictedFinalGuess,
-        }
+        saved.challengeData
       );
       setAnalysisResult(result);
+      analysisResultRef.current = result;
       await saveReportLocal(result.report || result);
     } catch (error) {
       console.error('❌ Analysis failed:', error);
     } finally {
       setAnalysisLoading(false);
     }
-  }, [roomId, user, messages, opponentName, state]);
+  }, [roomId, user, opponent]);
 
-  // ============ SAVE CONVERSATION ============
   const saveConversation = async () => {
+    const currentMessages = messagesRef.current;
+    
+    // Get the latest saved log to preserve challenge data
+    const savedLog = await getConversationLog(roomId);
+    let challengeData = challengeDataRef.current || {};
+    
+    // If we have a saved log with challenge data, use it as base
+    if (savedLog && savedLog.challengeData) {
+      challengeData = { ...savedLog.challengeData };
+    }
+    
+    // Override with any new data from state
+    challengeData = {
+      ...challengeData,
+      originalPick: state.originalPick ?? challengeData.originalPick,
+      declaredPick: state.declaredPick ?? challengeData.declaredPick,
+      declaredGuess: state.declaredGuess ?? challengeData.declaredGuess,
+      finalPick: state.finalPick ?? challengeData.finalPick,
+      finalGuess: state.finalGuess ?? challengeData.finalGuess,
+      predictedFinalPick: state.predictedFinalPick ?? challengeData.predictedFinalPick,
+      predictedFinalGuess: state.predictedFinalGuess ?? challengeData.predictedFinalGuess,
+      opponentOriginalPick: state.opponentOriginalPick ?? challengeData.opponentOriginalPick,
+      opponentDeclaredPick: state.opponentDeclaredPick ?? challengeData.opponentDeclaredPick,
+      opponentDeclaredGuess: state.opponentDeclaredGuess ?? challengeData.opponentDeclaredGuess,
+      opponentFinalPick: state.opponentFinalPick ?? challengeData.opponentFinalPick,
+      opponentFinalGuess: state.opponentFinalGuess ?? challengeData.opponentFinalGuess,
+      opponentPredictedFinalPick: state.opponentPredictedFinalPick ?? challengeData.opponentPredictedFinalPick,
+      opponentPredictedFinalGuess: state.opponentPredictedFinalGuess ?? challengeData.opponentPredictedFinalGuess,
+    };
+
+    console.log('📊 Saving challenge data:', challengeData);
+
     await saveConversationLog(roomId, {
       roomId,
       topic: { id: 'challenge', title: 'Red or Blue' },
       mode: 'challenge',
       participants: [
         { userId: user?.id, username: user?.username },
-        { userId: 'unknown', username: opponentName || 'Opponent' }
+        { userId: opponentId, username: opponent || 'Opponent' }
       ],
-      messages,
+      messages: currentMessages,
       duration: 0,
       startedAt: new Date(),
       endedAt: new Date(),
-      challengeData: {
-        originalPick: state.originalPick,
-        declaredPick: state.declaredPick,
-        declaredGuess: state.declaredGuess,
-        finalPick: state.finalPick,
-        finalGuess: state.finalGuess,
-        predictedFinalPick: state.predictedFinalPick,
-        predictedFinalGuess: state.predictedFinalGuess,
-        opponentOriginalPick: state.opponentOriginalPick,
-        opponentDeclaredPick: state.opponentDeclaredPick,
-        opponentDeclaredGuess: state.opponentDeclaredGuess,
-        opponentFinalPick: state.opponentFinalPick,
-        opponentFinalGuess: state.opponentFinalGuess,
-        opponentPredictedFinalPick: state.opponentPredictedFinalPick,
-        opponentPredictedFinalGuess: state.opponentPredictedFinalGuess,
-      },
-      report: analysisResult
+      challengeData: challengeData,
+      report: analysisResultRef.current
     });
   };
 
-  // ============ HANDLE END ============
   const handleEnd = () => {
     Alert.alert(
       'End Challenge',
@@ -379,14 +449,13 @@ export default function ChallengeScreen({ route, navigation }: any) {
           text: 'End Challenge',
           style: 'destructive',
           onPress: () => {
-            if (socket) socket.emit('endConversation', { roomId });
+            if (socket) socket.emit('endChallenge', { roomId });
           }
         }
       ]
     );
   };
 
-  // ============ SEND MESSAGE ============
   const sendMessage = () => {
     if (!socket || !user || !inputText.trim()) return;
 
@@ -406,7 +475,6 @@ export default function ChallengeScreen({ route, navigation }: any) {
     setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
   };
 
-  // ============ CHALLENGE ACTIONS ============
   const handlePick = (pick: Option) => {
     if (state.originalPick) return;
     setState(prev => ({ ...prev, originalPick: pick, pickDone: true }));
@@ -455,23 +523,16 @@ export default function ChallengeScreen({ route, navigation }: any) {
     });
   };
 
-  // ============ RENDER PHASE ============
   const renderPhase = () => {
     switch (state.phase) {
-      case 'pick':
-        return renderPickPhase();
-      case 'declare':
-        return renderDeclarePhase();
-      case 'decide':
-        return renderDecidePhase();
-      case 'aftermath':
-        return renderAftermathPhase();
-      default:
-        return null;
+      case 'pick': return renderPickPhase();
+      case 'declare': return renderDeclarePhase();
+      case 'decide': return renderDecidePhase();
+      case 'aftermath': return renderAftermathPhase();
+      default: return null;
     }
   };
 
-  // ============ PICK PHASE ============
   const renderPickPhase = () => {
     if (state.phase !== 'pick') return null;
     if (state.pickDone && state.opponentPickDone) return null;
@@ -512,112 +573,113 @@ export default function ChallengeScreen({ route, navigation }: any) {
     );
   };
 
-  // ============ DECLARE PHASE ============
   const renderDeclarePhase = () => {
     if (state.phase !== 'declare') return null;
 
     return (
-      <View style={ChallengeStyles.phaseContainer}>
-        <View style={ChallengeStyles.declareBox}>
+      <View style={ChallengeStyles.declareBox}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <Text style={ChallengeStyles.declareLabel}>Your Pick: {state.originalPick || '❓'}</Text>
-          <View style={ChallengeStyles.declareRow}>
-            <TouchableOpacity
-              style={[ChallengeStyles.declareBtn, state.declaredPick && ChallengeStyles.declareBtnActive]}
-              onPress={() => setModalType('declarePick')}
-            >
-              <Text style={ChallengeStyles.declareBtnText}>
-                {state.declaredPick ? `✅ ${state.declaredPick}` : '📢 Declare Pick'}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[ChallengeStyles.declareBtn, state.declaredGuess && ChallengeStyles.declareBtnActive]}
-              onPress={() => setModalType('declareGuess')}
-            >
-              <Text style={ChallengeStyles.declareBtnText}>
-                {state.declaredGuess ? `✅ ${state.declaredGuess}` : '🔮 Guess Opponent'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-          {(state.opponentDeclaredPick || state.opponentDeclaredGuess) && (
-            <View style={ChallengeStyles.declareRow}>
-              <View style={ChallengeStyles.opponentDeclareBox}>
-                <Text style={ChallengeStyles.opponentDeclareText}>Opp: {state.opponentDeclaredPick || '❓'}</Text>
-              </View>
-              <View style={ChallengeStyles.opponentDeclareBox}>
-                <Text style={ChallengeStyles.opponentDeclareText}>Guess: {state.opponentDeclaredGuess || '❓'}</Text>
-              </View>
-            </View>
-          )}
+          <Text style={{ fontSize: 12, color: Colors.textSecondary }}>Phase: {state.phase.toUpperCase()}</Text>
+          <Text style={ChallengeStyles.modalTimer}>⏱️ {formatTime(state.timeLeft)}</Text>
         </View>
+        <View style={ChallengeStyles.declareRow}>
+          <TouchableOpacity
+            style={[ChallengeStyles.declareBtn, state.declaredPick && ChallengeStyles.declareBtnActive]}
+            onPress={() => setModalType('declarePick')}
+          >
+            <Text style={ChallengeStyles.declareBtnText}>
+              {state.declaredPick ? `✅ ${state.declaredPick}` : '📢 Declare Pick'}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[ChallengeStyles.declareBtn, state.declaredGuess && ChallengeStyles.declareBtnActive]}
+            onPress={() => setModalType('declareGuess')}
+          >
+            <Text style={ChallengeStyles.declareBtnText}>
+              {state.declaredGuess ? `✅ ${state.declaredGuess}` : '🔮 Guess Opponent'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+        {(state.opponentDeclaredPick || state.opponentDeclaredGuess) && (
+          <View style={ChallengeStyles.declareRow}>
+            <View style={ChallengeStyles.opponentDeclareBox}>
+              <Text style={ChallengeStyles.opponentDeclareText}>Opp: {state.opponentDeclaredPick || '❓'}</Text>
+            </View>
+            <View style={ChallengeStyles.opponentDeclareBox}>
+              <Text style={ChallengeStyles.opponentDeclareText}>Guess: {state.opponentDeclaredGuess || '❓'}</Text>
+            </View>
+          </View>
+        )}
         {renderChoiceModal()}
       </View>
     );
   };
 
-  // ============ DECIDE PHASE ============
   const renderDecidePhase = () => {
     if (state.phase !== 'decide') return null;
 
     const allFilled = state.finalPick && state.finalGuess && state.predictedFinalPick && state.predictedFinalGuess;
 
     return (
-      <View style={ChallengeStyles.phaseContainer}>
-        <View style={ChallengeStyles.decideBox}>
-          <View style={ChallengeStyles.decideSummary}>
-            <Text style={ChallengeStyles.decideSummaryText}>Pick: {state.originalPick || '❓'}</Text>
-            <Text style={ChallengeStyles.decideSummaryText}>Declared: {state.declaredPick || '❓'}</Text>
-            <Text style={ChallengeStyles.decideSummaryText}>Guess: {state.declaredGuess || '❓'}</Text>
-          </View>
-          {state.opponentDeclaredPick && (
-            <View style={ChallengeStyles.decideSummary}>
-              <Text style={ChallengeStyles.decideSummaryText}>Opp: {state.opponentDeclaredPick}</Text>
-              <Text style={ChallengeStyles.decideSummaryText}>Guess: {state.opponentDeclaredGuess}</Text>
-            </View>
-          )}
-          <View style={ChallengeStyles.decideGrid}>
-            <TouchableOpacity
-              style={[ChallengeStyles.decideBtn, state.finalPick && ChallengeStyles.decideBtnActive]}
-              onPress={() => setModalType('finalPick')}
-            >
-              <Text style={ChallengeStyles.decideBtnText}>{state.finalPick ? `✅ ${state.finalPick}` : '🎯 Final Pick'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[ChallengeStyles.decideBtn, state.finalGuess && ChallengeStyles.decideBtnActive]}
-              onPress={() => setModalType('finalGuess')}
-            >
-              <Text style={ChallengeStyles.decideBtnText}>{state.finalGuess ? `✅ ${state.finalGuess}` : '🔮 Final Guess'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[ChallengeStyles.decideBtn, state.predictedFinalPick && ChallengeStyles.decideBtnActive]}
-              onPress={() => setModalType('predictedPick')}
-            >
-              <Text style={ChallengeStyles.decideBtnText}>{state.predictedFinalPick ? `✅ ${state.predictedFinalPick}` : '📊 Predict Pick'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[ChallengeStyles.decideBtn, state.predictedFinalGuess && ChallengeStyles.decideBtnActive]}
-              onPress={() => setModalType('predictedGuess')}
-            >
-              <Text style={ChallengeStyles.decideBtnText}>{state.predictedFinalGuess ? `✅ ${state.predictedFinalGuess}` : '📊 Predict Guess'}</Text>
-            </TouchableOpacity>
-          </View>
-          {allFilled && (
-            <TouchableOpacity
-              style={[ChallengeStyles.lockBtn, state.decideDone && ChallengeStyles.lockBtnLocked]}
-              onPress={state.decideDone ? undefined : lockDecisions}
-              disabled={state.decideDone}
-            >
-              <Text style={ChallengeStyles.lockBtnText}>
-                {state.decideDone ? '🔒 Decisions Locked' : '🔓 Lock Decisions'}
-              </Text>
-            </TouchableOpacity>
-          )}
+      <View style={ChallengeStyles.decideBox}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+          <Text style={ChallengeStyles.declareLabel}>Your Pick: {state.originalPick || '❓'}</Text>
+          <Text style={{ fontSize: 12, color: Colors.textSecondary }}>Phase: {state.phase.toUpperCase()}</Text>
+          <Text style={ChallengeStyles.modalTimer}>⏱️ {formatTime(state.timeLeft)}</Text>
         </View>
+        <View style={ChallengeStyles.decideSummary}>
+          <Text style={ChallengeStyles.decideSummaryText}>Declared Pick: {state.declaredPick || '❓'}</Text>
+          <Text style={ChallengeStyles.decideSummaryText}>Declared Guess: {state.declaredGuess || '❓'}</Text>
+        </View>
+        {state.opponentDeclaredPick && (
+          <View style={ChallengeStyles.decideSummary}>
+            <Text style={ChallengeStyles.decideSummaryText}>Opp Declared Pick : {state.opponentDeclaredPick}</Text>
+            <Text style={ChallengeStyles.decideSummaryText}>Opp Declared Guess: {state.opponentDeclaredGuess}</Text>
+          </View>
+        )}
+        <View style={ChallengeStyles.decideGrid}>
+          <TouchableOpacity
+            style={[ChallengeStyles.decideBtn, state.finalPick && ChallengeStyles.decideBtnActive]}
+            onPress={() => setModalType('finalPick')}
+          >
+            <Text style={ChallengeStyles.decideBtnText}>{state.finalPick ? `✅ ${state.finalPick}` : '🎯 Final Pick'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[ChallengeStyles.decideBtn, state.finalGuess && ChallengeStyles.decideBtnActive]}
+            onPress={() => setModalType('finalGuess')}
+          >
+            <Text style={ChallengeStyles.decideBtnText}>{state.finalGuess ? `✅ ${state.finalGuess}` : '🔮 Final Guess'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[ChallengeStyles.decideBtn, state.predictedFinalPick && ChallengeStyles.decideBtnActive]}
+            onPress={() => setModalType('predictedPick')}
+          >
+            <Text style={ChallengeStyles.decideBtnText}>{state.predictedFinalPick ? `✅ ${state.predictedFinalPick}` : '📊 Predict Pick'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[ChallengeStyles.decideBtn, state.predictedFinalGuess && ChallengeStyles.decideBtnActive]}
+            onPress={() => setModalType('predictedGuess')}
+          >
+            <Text style={ChallengeStyles.decideBtnText}>{state.predictedFinalGuess ? `✅ ${state.predictedFinalGuess}` : '📊 Predict Guess'}</Text>
+          </TouchableOpacity>
+        </View>
+        {allFilled && (
+          <TouchableOpacity
+            style={[ChallengeStyles.lockBtn, state.decideDone && ChallengeStyles.lockBtnLocked]}
+            onPress={state.decideDone ? undefined : lockDecisions}
+            disabled={state.decideDone}
+          >
+            <Text style={ChallengeStyles.lockBtnText}>
+              {state.decideDone ? '🔒 Decisions Locked' : '🔓 Lock Decisions'}
+            </Text>
+          </TouchableOpacity>
+        )}
         {renderChoiceModal()}
       </View>
     );
   };
 
-  // ============ CHOICE MODAL ============
   const renderChoiceModal = () => {
     if (!modalType) return null;
 
@@ -661,25 +723,22 @@ export default function ChallengeScreen({ route, navigation }: any) {
     );
   };
 
-  // ============ AFTERMATH PHASE ============
   const renderAftermathPhase = () => {
     if (state.phase !== 'aftermath') return null;
 
     return (
-      <View style={ChallengeStyles.phaseContainer}>
-        <View style={ChallengeStyles.aftermathBox}>
-          <TouchableOpacity style={ChallengeStyles.aftermathBtn} onPress={() => setShowResults(true)}>
-            <Text style={ChallengeStyles.aftermathBtnText}>📊 View Results & Analysis</Text>
-          </TouchableOpacity>
-          {analysisLoading && <Text style={ChallengeStyles.aftermathStatus}>⏳ Analyzing conversation...</Text>}
-          {!analysisLoading && analysisResult && <Text style={ChallengeStyles.aftermathStatus}>✅ Analysis complete!</Text>}
-        </View>
+      <View style={ChallengeStyles.aftermathBox}>
+        <Text style={{ fontSize: 12, color: Colors.textSecondary }}>Phase: {state.phase.toUpperCase()}</Text>
+        <TouchableOpacity style={ChallengeStyles.aftermathBtn} onPress={() => setShowResults(true)}>
+          <Text style={ChallengeStyles.aftermathBtnText}>📊 View Results & Analysis</Text>
+        </TouchableOpacity>
+        {analysisLoading && <Text style={ChallengeStyles.aftermathStatus}>⏳ Analyzing challenge log...</Text>}
+        {!analysisLoading && analysisResult && <Text style={ChallengeStyles.aftermathStatus}>✅ Analysis complete!</Text>}
         {renderResultsModal()}
       </View>
     );
   };
 
-  // ============ RESULTS MODAL ============
   const renderResultsModal = () => {
     if (!showResults) return null;
 
@@ -703,10 +762,10 @@ export default function ChallengeScreen({ route, navigation }: any) {
     ];
 
     const report = analysisResult?.report || analysisResult;
-    const features = report?.features || {};
-    const groupedFeatures = groupFeatures(features);
-    const critical = report?.criticalThinking || null;
-    const social = report?.socialEmotional || null;
+    const features = viewingOpponent ? report?.opponentFeatures : report?.features;
+    const groupedFeatures = features ? groupFeatures(features) : {};
+    const critical = viewingOpponent ? report?.opponentCriticalThinking : report?.criticalThinking;
+    const social = viewingOpponent ? report?.opponentSocialEmotional : report?.socialEmotional;
 
     return (
       <Modal transparent animationType="fade" visible={showResults}>
@@ -753,7 +812,7 @@ export default function ChallengeScreen({ route, navigation }: any) {
               {analysisLoading ? (
                 <View style={ChallengeStyles.loadingContainer}>
                   <ActivityIndicator size="large" color={Colors.primary} />
-                  <Text style={ChallengeStyles.loadingText}>Analyzing conversation...</Text>
+                  <Text style={ChallengeStyles.loadingText}>Analyzing challenge log...</Text>
                 </View>
               ) : !analysisResult ? (
                 <Text style={ChallengeStyles.emptyText}>📊 Analysis will appear here once completed.</Text>
@@ -764,6 +823,21 @@ export default function ChallengeScreen({ route, navigation }: any) {
                       <Text style={ChallengeStyles.summaryText}>📋 {report.combinedSummary}</Text>
                     </View>
                   )}
+                  
+                  <View style={{ flexDirection: 'row', justifyContent: 'center', marginBottom: 12 }}>
+                    <TouchableOpacity
+                      style={[ChallengeStyles.toggleBtn, !viewingOpponent && ChallengeStyles.toggleBtnActive]}
+                      onPress={() => setViewingOpponent(false)}
+                    >
+                      <Text style={ChallengeStyles.toggleBtnText}>Your Analysis</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[ChallengeStyles.toggleBtn, viewingOpponent && ChallengeStyles.toggleBtnActive]}
+                      onPress={() => setViewingOpponent(true)}
+                    >
+                      <Text style={ChallengeStyles.toggleBtnText}>Opponent's Analysis</Text>
+                    </TouchableOpacity>
+                  </View>
 
                   <Text style={ChallengeStyles.sectionTitle}>📊 Linguistic Features</Text>
                   {Object.keys(groupedFeatures).length > 0 ? (
@@ -795,7 +869,6 @@ export default function ChallengeScreen({ route, navigation }: any) {
     );
   };
 
-  // ============ RENDER MESSAGE ============
   const renderMessage = ({ item }: { item: Message }) => {
     if (item.userId === 'system') {
       return (
@@ -829,7 +902,6 @@ export default function ChallengeScreen({ route, navigation }: any) {
     );
   };
 
-  // ============ MAIN RENDER ============
   const showTimer = state.phase !== 'aftermath' && state.timeLeft > 0;
 
   return (
@@ -841,40 +913,30 @@ export default function ChallengeScreen({ route, navigation }: any) {
           keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}
         >
           <View style={ChallengeStyles.container}>
-            {/* Header */}
             <View style={ChallengeStyles.header}>
               <Text style={ChallengeStyles.title}>Red or Blue</Text>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 }}>
-                {showTimer && (
-                  <Text style={[ChallengeStyles.timerText, { color: state.timeLeft < 60 ? Colors.error : Colors.primary }]}>
-                    ⏱️ {formatTime(state.timeLeft)}
-                  </Text>
-                )}
-                <TouchableOpacity style={ChallengeStyles.endBtn} onPress={handleEnd}>
-                  <Text style={ChallengeStyles.endBtnText}>⏹</Text>
-                </TouchableOpacity>
-              </View>
-              <Text style={{ fontSize: 12, color: Colors.textSecondary, marginTop: 2 }}>
-                Phase: {state.phase.toUpperCase()}
-              </Text>
+              <TouchableOpacity style={ChallengeStyles.endBtn} onPress={handleEnd}>
+                <Text style={ChallengeStyles.endBtnText}>END SESSION</Text>
+              </TouchableOpacity>
             </View>
 
-            {/* Phase Overlay */}
-            {renderPhase()}
+            <View style={{ flex: 1 }}>
+              {renderPhase()}
+              <FlatList
+                ref={flatListRef}
+                data={messages}
+                renderItem={renderMessage}
+                keyExtractor={(item, index) => item.id || `msg-${index}-${item.timestamp}`}
+                style={ChallengeStyles.chatArea}
+                contentContainerStyle={ChallengeStyles.chatContent}
+                showsVerticalScrollIndicator={false}
+                onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
+              />
+              {opponentTyping && (
+                <Text style={ChallengeStyles.typingIndicator}>Opponent is typing...</Text>
+              )}
+            </View>
 
-            {/* Messages */}
-            <FlatList
-              ref={flatListRef}
-              data={messages}
-              renderItem={renderMessage}
-              keyExtractor={(item, index) => item.id || `msg-${index}-${item.timestamp}`}
-              style={ChallengeStyles.chatArea}
-              contentContainerStyle={ChallengeStyles.chatContent}
-              showsVerticalScrollIndicator={false}
-              onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
-            />
-
-            {/* Input */}
             <View style={ChallengeStyles.inputRow}>
               <TextInput
                 style={ChallengeStyles.input}
@@ -900,12 +962,6 @@ export default function ChallengeScreen({ route, navigation }: any) {
                 <Text style={ChallengeStyles.sendBtnText}>Send</Text>
               </TouchableOpacity>
             </View>
-
-            {opponentTyping && (
-              <View style={ChallengeStyles.typingBox}>
-                <Text style={ChallengeStyles.typingIndicator}>Opponent is typing...</Text>
-              </View>
-            )}
           </View>
         </KeyboardAvoidingView>
       </TouchableWithoutFeedback>
@@ -913,7 +969,6 @@ export default function ChallengeScreen({ route, navigation }: any) {
   );
 }
 
-// ============ HELPERS ============
 function formatTime(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;

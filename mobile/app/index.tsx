@@ -9,13 +9,12 @@ import { useConversation } from './context/ConversationContext';
 import { useAuth } from './context/AuthContext';
 import DurationPicker from './durationPicker';
 import Sidebar, { SideBarButton } from './components/Sidebar';
-import { Mode } from '../app/conversation/shared/types';
 
 export default function HomeScreen({ navigation }: any) {
   const [selectedTopic, setSelectedTopic] = useState<any>(null);
   const [selectedDuration, setSelectedDuration] = useState(300);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [mode, setMode] = useState<Mode>('classic');
+  const [mode, setMode] = useState('classic');
   const { isAuthenticated, isLoading, user } = useAuth();
   const { isInConversation, conversationMode, opponent } = useConversation();
 

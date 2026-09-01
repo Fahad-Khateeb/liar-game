@@ -10,17 +10,7 @@ import {
 import { getSocket, connectSocket, getMe, apiRequest } from '../../services/api';
 import { Socket } from 'socket.io-client';
 
-interface Notification {
-  id: string;
-  type: 'exportRequest' | 'exportResponse';
-  roomId: string;
-  message: string;
-  requestedBy?: string;
-  expiresAt?: Date;
-}
-
 export default function NotificationManager({ navigation }: any) {
-  const [notification, setNotification] = useState<Notification | null>(null);
   const [socketReady, setSocketReady] = useState(false);
   const socketRef = useRef<Socket | null>(null);
   const appState = useRef<AppStateStatus>(AppState.currentState);
@@ -28,7 +18,6 @@ export default function NotificationManager({ navigation }: any) {
   const listenersSetup = useRef(false);
   const currentUserId = useRef<string | null>(null);
 
-  // ===== FETCH PENDING REQUESTS ON APP LOAD =====
   const fetchPendingRequests = async () => {
     try {
       console.log('🔍 Fetching pending export requests...');
@@ -36,18 +25,13 @@ export default function NotificationManager({ navigation }: any) {
       const requests = response.requests || [];
       
       for (const request of requests) {
-        // Update localStorage for each request
         await updateConversationExportStatus(request.roomId, request.status);
         
-        // Show notification based on status and role
         if (request.receivedBy === currentUserId.current && request.status === 'pending') {
-          // User is the receiver of a pending request
           showExportRequest(request);
         } else if (request.requestedBy === currentUserId.current && request.status === 'approved') {
-          // User is the requester and it was approved
           showExportApproved(request.roomId);
         } else if (request.requestedBy === currentUserId.current && request.status === 'rejected') {
-          // User is the requester and it was rejected
           showExportRejected();
         }
       }
@@ -56,37 +40,21 @@ export default function NotificationManager({ navigation }: any) {
     }
   };
 
-  // ===== SHOW NOTIFICATION METHODS =====
-
   const showExportRequest = (data: any) => {
     Alert.alert(
       '📤 Export Request',
       `${data.requestedBy || 'A participant'} has requested to export the conversation.`,
       [
-        { 
-          text: 'Later', 
-          style: 'cancel',
-          onPress: () => {}
-        },
+        { text: 'Later', style: 'cancel' },
         { 
           text: 'View History', 
-          onPress: () => {
-            if (navigation) {
-              navigation.navigate('HistoryDetail', { 
-                roomId: data.roomId,
-                refresh: true
-              });
-            }
-          }
+          onPress: () => navigation?.navigate('HistoryDetail', { roomId: data.roomId, refresh: true })
         },
         { 
           text: 'Approve Export', 
           onPress: async () => {
             try {
-              await apiRequest('/api/export/update', 'POST', {
-                roomId: data.roomId,
-                consent: true
-              });
+              await apiRequest('/api/export/update', 'POST', { roomId: data.roomId, consent: true });
               await updateConversationExportStatus(data.roomId, 'approved');
               Alert.alert('✅ Approved', 'You have approved the export request.');
             } catch (error) {
@@ -103,49 +71,24 @@ export default function NotificationManager({ navigation }: any) {
       '✅ Export Approved!',
       'Your export request was approved. You can now publish to the forum.',
       [
-        { 
-          text: 'Later', 
-          style: 'cancel',
-          onPress: () => {}
-        },
-        { 
-          text: 'Publish to Forum', 
-          onPress: () => {
-            if (navigation) {
-              navigation.navigate('CreateForumPost', { roomId });
-            }
-          }
-        }
+        { text: 'Later', style: 'cancel' },
+        { text: 'Publish to Forum', onPress: () => navigation?.navigate('CreateForumPost', { roomId }) }
       ]
     );
   };
 
   const showExportRejected = () => {
-    Alert.alert(
-      '❌ Export Rejected',
-      'Your export request was declined.',
-      [{ text: 'OK', style: 'cancel' }]
-    );
+    Alert.alert('❌ Export Rejected', 'Your export request was declined.', [{ text: 'OK' }]);
   };
 
-  // ===== SOCKET SETUP =====
-
+  // Socket init
   useEffect(() => {
     const initSocket = async () => {
       const userId = await AsyncStorage.getItem('userId');
       if (!userId) return;
 
-      const currentRoute = navigation?.getCurrentRoute?.()?.name;
-      const needsSocket = ['Home', 'Forum', 'Conversation', 'Matchmaking'].includes(currentRoute);
-      
-      if (!needsSocket) {
-        console.log('ℹ️ Skipping socket on:', currentRoute);
-        return;
-      }
-      
       const currentSocket = getSocket();
       if (currentSocket?.connected) {
-        console.log('✅ Socket already connected');
         socketRef.current = currentSocket;
         setSocketReady(true);
         return;
@@ -157,36 +100,15 @@ export default function NotificationManager({ navigation }: any) {
         setSocketReady(true);
       }
     };
-    
     initSocket();
-  }, [navigation]);
+  }, []);
 
-  // ===== SOCKET LISTENERS =====
-
+  // Socket listeners
   useEffect(() => {
     if (!socketReady) {
       console.log('⏳ Waiting for socket to be ready...');
       return;
     }
-
-    const init = async () => {
-      const userId = await AsyncStorage.getItem('userId');
-      if (!userId) {
-        console.log('❌ User not logged in, skipping listener setup');
-        return;
-      }
-      currentUserId.current = userId;
-
-      try {
-        const user = await getMe();
-        if (user?._id) {
-          currentUserId.current = user._id;
-        }
-      } catch (error) {
-        console.log('❌ Failed to get user:', error);
-      }
-    };
-    init();
 
     if (listenersSetup.current) {
       console.log('🔔 Listeners already set up, skipping...');
@@ -201,41 +123,43 @@ export default function NotificationManager({ navigation }: any) {
 
     console.log('🔔 Setting up notification listeners');
 
-    const authenticate = async () => {
+    const setupUser = async () => {
       try {
         const user = await getMe();
         if (user?._id) {
+          currentUserId.current = user._id;
           currentSocket.emit('authenticate', user._id);
+          currentSocket.emit('joinUserRoom', user._id);
           console.log('🔑 Authenticated socket with user:', user._id);
+          
+          // Fetch pending requests after authentication
+          fetchPendingRequests();
         }
       } catch (error) {
         console.log('❌ Failed to authenticate:', error);
       }
     };
-    authenticate();
-
-    // ===== SOCKET EVENTS =====
+    setupUser();
 
     currentSocket.on('exportRequested', async (data: any) => {
       console.log('📨 EXPORT REQUEST RECEIVED:', data);
-      
-      // Save to localStorage so it persists
       await saveExportRequest(data.roomId, {
         requestedBy: data.requestedBy,
         requestedAt: data.requestedAt,
         status: 'pending'
       });
-      
       showExportRequest(data);
+    });
+    // Add this alongside the other listeners
+    currentSocket.on('testExport', (data: any) => {
+      console.log('🔔🔔🔔 TEST EXPORT RECEIVED in NotificationManager:', data);
+      Alert.alert('🧪 Test', 'Test notification received in NotificationManager!');
     });
 
     currentSocket.on('exportResponse', async (data: any) => {
       console.log('📨 EXPORT RESPONSE RECEIVED:', data);
-      
-      // Clean up local storage
       await deleteExportRequest(data.roomId);
       await updateConversationExportStatus(data.roomId, data.status);
-      
       if (data.status === 'approved') {
         showExportApproved(data.roomId);
       } else if (data.status === 'rejected') {
@@ -245,57 +169,36 @@ export default function NotificationManager({ navigation }: any) {
 
     listenersSetup.current = true;
 
-    // ===== FETCH PENDING REQUESTS ON SETUP =====
-    fetchPendingRequests();
-
     return () => {
       currentSocket.off('exportRequested');
       currentSocket.off('exportResponse');
       listenersSetup.current = false;
     };
-  }, [socketReady, navigation]);
+  }, [socketReady]);
 
-  // ===== APP STATE =====
-
-  const handleAppStateChange = (nextAppState: AppStateStatus) => {
-    if (appState.current === 'background' && nextAppState === 'active') {
-      console.log('📱 App reconnected');
-      const reconnect = async () => {
-        const socket = await connectSocket();
-        if (socket) {
-          socketRef.current = socket;
-          setSocketReady(true);
+  // App state handler
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextAppState) => {
+      if (appState.current === 'background' && nextAppState === 'active') {
+        console.log('📱 App reconnected');
+        fetchPendingRequests();
+        const reconnect = async () => {
+          const socket = await connectSocket();
+          if (socket) {
+            socketRef.current = socket;
+            setSocketReady(true);
+          }
+        };
+        reconnect();
+        if (disconnectTimer.current) {
+          clearTimeout(disconnectTimer.current);
+          disconnectTimer.current = null;
         }
-      };
-      reconnect();
-      
-      // Refresh pending requests when app comes back online
-      fetchPendingRequests();
-      
-      if (disconnectTimer.current) {
-        clearTimeout(disconnectTimer.current);
-        disconnectTimer.current = null;
       }
-    }
-    appState.current = nextAppState;
-  };
-
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', handleAppStateChange);
-    return () => {
-      subscription.remove();
-      if (disconnectTimer.current) clearTimeout(disconnectTimer.current);
-    };
+      appState.current = nextAppState;
+    });
+    return () => subscription.remove();
   }, []);
-
-  // Auto-dismiss notification after 30 seconds
-  useEffect(() => {
-    if (!notification) return;
-    const timer = setTimeout(() => {
-      setNotification(null);
-    }, 30000);
-    return () => clearTimeout(timer);
-  }, [notification]);
 
   return null;
 }

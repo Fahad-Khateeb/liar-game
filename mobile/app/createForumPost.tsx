@@ -11,7 +11,7 @@ import * as Clipboard from 'expo-clipboard';
 type PostType = 'conversation' | 'general' | 'challenge';
 
 export default function CreateForumPostScreen({ route, navigation }: any) {
-  const { roomId, participants, topic, postType = 'general' } = route.params || {};
+  const { roomId, participants, topic, postType = 'general', mode } = route.params || {};
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [fullLog, setFullLog] = useState('');
@@ -21,6 +21,15 @@ export default function CreateForumPostScreen({ route, navigation }: any) {
   const [canShare, setCanShare] = useState(false);
 
   const isConversationPost = selectedType === 'conversation';
+    
+  // If mode is 'challenge', set type to 'challenge'
+  useEffect(() => {
+    if (mode === 'challenge') {
+      setSelectedType('challenge');
+    } else if (roomId && postType === 'conversation') {
+      setSelectedType('conversation');
+    }
+  }, [mode, roomId, postType]);
 
   useEffect(() => {
     if (roomId && isConversationPost) {
@@ -53,9 +62,12 @@ export default function CreateForumPostScreen({ route, navigation }: any) {
   const loadLog = async () => {
     const log = await getConversationLog(roomId);
     if (log) {
-      const logText = log.messages.map((m: any) => 
-        `[${new Date(m.timestamp).toLocaleTimeString()}] ${m.username}: ${m.text}`
-      ).join('\n');
+      const logText = log.messages.map((m: any) => {
+        const time = new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return m.userId === 'system' 
+          ? `[${time}] ${m.text}`
+          : `[${time}] ${m.username}: ${m.text}`;
+      }).join('\n');
       setFullLog(logText);
     }
   };

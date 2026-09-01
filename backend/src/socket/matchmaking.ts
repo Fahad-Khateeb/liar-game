@@ -30,7 +30,9 @@ export function handleMatchmaking(ctx: SocketContext) {
 
       const payload = {
         roomId,
+        yourId: data.userId,
         opponent: match.username,
+        opponentId: match.userId,
         you: data.username,
         topicId: data.topicId,
         duration: data.duration
@@ -39,7 +41,9 @@ export function handleMatchmaking(ctx: SocketContext) {
       const opponentPayload = {
         roomId,
         opponent: data.username,
+        opponentId: data.userId,    
         you: match.username,
+        yourId: match.userId,
         topicId: data.topicId,
         duration: data.duration
       };

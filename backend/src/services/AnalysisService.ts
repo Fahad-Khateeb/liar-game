@@ -1,8 +1,8 @@
 // backend/src/services/AnalysisService.ts
 import axios from 'axios';
-import { CONSTANTS } from '../controllers/analysis/constants';
+import { CONFIG } from '../controllers/analysis/config';
 
-const ANALYSIS_SERVICE_URL = CONSTANTS.ANALYSIS_SERVICE_URL;
+const ANALYSIS_SERVICE_URL = CONFIG.ANALYSIS_SERVICE_URL;
 
 export interface AnalysisResult {
   linguistic: {
@@ -94,7 +94,7 @@ export class AnalysisService {
         })),
         topic: topic ? { title: topic } : undefined
       }, {
-        timeout: CONSTANTS.TIMEOUT
+        timeout: CONFIG.TIMEOUT
       });
 
       if (response.data.status !== 'completed') {

@@ -74,6 +74,10 @@ export const connectSocket = async (): Promise<Socket | null> => {
   socket.on('auth_error', (error) => {
     console.log('❌ Socket auth error:', error);
   });
+
+  socket.on('connect_error', (error) => {
+    console.log('❌ Socket connect error:', error);
+  });
   
   return socket;
 };
@@ -137,6 +141,7 @@ export const getMe = async () => {
 
 // ============ Topics ============
 export const getTopics = () => apiRequest('/api/topics', 'GET');
+export const getTopicById = (topicId: string) => apiRequest(`/api/topics/${topicId}`, 'GET');
 
 // ============ Selected Topic ============
 export const setSelectedTopic = (topic: any) =>

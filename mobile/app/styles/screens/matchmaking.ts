@@ -33,6 +33,7 @@ export const MatchmakingStyles = StyleSheet.create({
     fontWeight: 'bold',
     color: Colors.primary,
     marginBottom: 10,
+    textAlign: 'center',
   },
 
   subtitle: {

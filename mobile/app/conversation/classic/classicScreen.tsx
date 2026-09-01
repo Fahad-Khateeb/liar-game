@@ -9,7 +9,7 @@ import { Text } from '../../components/Text';
 import { useConversation } from '../../context/ConversationContext';
 import { requestConversationAnalysis } from '../../../services/api';
 import { saveReportLocal, saveConversationLog, getConversationLog, updateConversationExportStatus } from '../../../services/localStorage';
-import { apiRequest } from '../../../services/api';
+import { apiRequest, getTopicById } from '../../../services/api';
 
 interface Message {
   id: string;
@@ -20,44 +20,39 @@ interface Message {
 }
 
 export default function ClassicScreen({ route, navigation }: any) {
-  const { roomId } = route.params || {};
+  const { roomId, opponent, opponentId, topicId, duration } = route.params || {};
   const [timeLeft, setTimeLeft] = useState(0);
   const [analysisResult, setAnalysisResult] = useState<any>(null);
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [opponentTyping, setOpponentTyping] = useState(false);
-  const [opponent, setOpponent] = useState('');
-  const [topic, setTopic] = useState<any>(null);
-  const [duration, setDuration] = useState(0);
   const [messages, setMessages] = useState<Message[]>([]);
-
+  const [topic, setTopic] = useState('unknown');
   const socket = getSocket();
   const { user } = useAuth();
   const flatListRef = useRef<FlatList>(null);
   const { setIsInConversation } = useConversation();
 
+  const fetchTopic = async () => {
+    try {
+      const topic = await getTopicById(topicId);
+      setTopic(topic);
+    } catch (error) {
+      console.error('❌ Failed to fetch topic:', error);
+    }
+  };
+
   // Join room on mount
   useEffect(() => {
     if (!roomId || !socket || !user) return;
-
-    setIsInConversation(true);
-
-    // Get topic and duration from navigation params or default
-    const topicData = route.params?.topic || { title: 'Conversation', id: 'default' };
-    const durationData = route.params?.duration || 300;
-    setTopic(topicData);
-    setDuration(durationData);
-
-    // Fetch opponent info from backend or use param
-    const opponentName = route.params?.opponent || 'Opponent';
-    setOpponent(opponentName);
+    fetchTopic();
 
     socket.emit('joinClassic', {
       roomId,
       userId: user.id,
       username: user.username,
-      topicId: topicData.id || 'default',
-      duration: durationData
+      topicId: topicId,
+      duration: duration
     });
 
     // Socket event listeners
@@ -80,8 +75,8 @@ export default function ClassicScreen({ route, navigation }: any) {
 
     const onConversationEnded = async (data: { reason: string }) => {
       if (data.reason === 'completed') {
-        await triggerAnalysis();
         await saveConversation();
+        await triggerAnalysis();
         
         Alert.alert(
           '✅ Session Completed',
@@ -129,20 +124,26 @@ export default function ClassicScreen({ route, navigation }: any) {
 
   const triggerAnalysis = useCallback(async () => {
     if (!user || !roomId) return;
-    
-    const formattedMessages = messages.map(msg => ({
+
+    const saved = await getConversationLog(roomId);
+    if (!saved || !saved.messages || saved.messages.length === 0) {
+      console.log('⚠️ No saved messages found');
+      return;
+    }
+
+    const formattedMessages = saved.messages.map((msg: any) => ({
       text: msg.text,
       sender: msg.userId === user.id ? 'user' : 'opponent',
       senderId: msg.userId
     }));
-    
+
     try {
       const result = await requestConversationAnalysis(
         roomId,
         formattedMessages,
-        topic?.title || 'Classic Conversation',
+        topic || 'Conversation',
         opponent || 'Opponent',
-        duration,
+        duration || 300,
         'classic'
       );
       console.log('📊 Classic analysis result:', result);
@@ -151,7 +152,7 @@ export default function ClassicScreen({ route, navigation }: any) {
     } catch (error) {
       console.error('❌ Classic analysis failed:', error);
     }
-  }, [roomId, topic, opponent, duration, user, messages]);
+  }, [roomId, topic, opponent, duration, user]);
 
   const saveConversation = async () => {
     await saveConversationLog(roomId, {
@@ -160,7 +161,7 @@ export default function ClassicScreen({ route, navigation }: any) {
       mode: 'classic',
       participants: [
         { userId: user?.id, username: user?.username },
-        { userId: 'unknown', username: opponent || 'Opponent' }
+        { userId: opponentId, username: opponent || 'Opponent' }
       ],
       messages,
       duration,
@@ -183,7 +184,9 @@ export default function ClassicScreen({ route, navigation }: any) {
             if (socket) {
               socket.emit('endConversation', { roomId });
             }
+            setIsInConversation(false);
             navigation.navigate('Home');
+            
           }
         }
       ]
@@ -262,7 +265,7 @@ export default function ClassicScreen({ route, navigation }: any) {
           <View style={ConversationStyles.container}>
             {/* Header */}
             <View style={ConversationStyles.header}>
-              <Text style={ConversationStyles.title}>{topic?.title || 'Conversation'}</Text>
+              <Text style={ConversationStyles.title}>{topic}</Text>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 }}>
                 <Text style={[ConversationStyles.timerText, { color: timeLeft < 60 ? Colors.error : Colors.primary }]}>
                   ⏱️ {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}

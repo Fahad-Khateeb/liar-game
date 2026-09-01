@@ -5,19 +5,15 @@ import PendingExportRequest from '../models/PendingExportRequest';
 
 const router = Router();
 
-// GET /pending - Check pending export requests for current user
 router.get('/pending', authenticate, async (req, res) => {
   try {
     const userId = req.userId;
-    
-    // Find all requests where user is involved (requestedBy OR receivedBy)
     const requests = await PendingExportRequest.find({
       $or: [
         { requestedBy: userId },
         { receivedBy: userId }
       ]
     });
-    
     res.json({ requests });
   } catch (error) {
     console.error('❌ Failed to fetch export requests:', error);
@@ -25,19 +21,14 @@ router.get('/pending', authenticate, async (req, res) => {
   }
 });
 
-// POST /update - Create or update an export request
 router.post('/update', authenticate, async (req, res) => {
   try {
     const { roomId, consent } = req.body;
     const userId = req.userId;
     
-    // Find existing request
     let request = await PendingExportRequest.findOne({ roomId });
     
-    // --- CASE 1: No request exists → CREATE NEW ---
     if (!request) {
-      // Need to know the receiver's userId (other participant)
-      // This must be passed from frontend (from localStorage log)
       const { receiverId } = req.body;
       if (!receiverId) {
         return res.status(400).json({ error: 'receiverId is required' });
@@ -52,49 +43,70 @@ router.post('/update', authenticate, async (req, res) => {
         expiresAt
       });
       await request.save();
+      console.log(`📤 Export request: userId=${userId}, receiverId=${receiverId}`);
       
-      // Emit socket notification to receiver
       const io = req.app.get('io');
+
+      const room = io.sockets.adapter.rooms.get(`user_${receiverId}`);
+      console.log(`📤 user_${receiverId} room has ${room?.size || 0} sockets`);
+      
+      // Emit to both private room and conversation room
       io.to(`user_${receiverId}`).emit('exportRequested', {
         roomId,
-        requestedBy: userId
+        requestedBy: userId,
+        requestedByUsername: req.username || 'A participant'
       });
+      
+      // Also emit to the conversation room as fallback
+      io.to(roomId).emit('exportRequested', {
+        roomId,
+        requestedBy: userId,
+        requestedByUsername: req.username || 'A participant'
+      });
+      
+      console.log(`📤 exportRequested sent to user_${receiverId} and room ${roomId}`);
       
       return res.json({ request, action: 'created' });
     }
     
-    // --- CASE 2: Request exists → UPDATE ---
-    
-    // Check if current user is the receiver (only receiver can respond)
+    if (request.receivedBy === userId) {
+      request.status = 'approved';
+      await request.save();
+      
+      const io = req.app.get('io');
+      io.to(`user_${request.requestedBy}`).emit('exportResponse', {
+        roomId,
+        status: 'approved'
+      });
+      io.to(`user_${userId}`).emit('exportResponse', {
+        roomId,
+        status: 'approved'
+      });
+      
+      return res.json({ request, action: 'auto-approved' });
+    }
+
     if (request.receivedBy !== userId) {
-      return res.status(403).json({ 
-        error: 'Only the receiver can respond to this request' 
-      });
+      return res.status(403).json({ error: 'Only the receiver can respond' });
     }
-    
-    // Check if already responded
+
     if (request.status !== 'pending') {
-      return res.status(400).json({ 
-        error: `Request already ${request.status}` 
-      });
+      return res.status(400).json({ error: `Request already ${request.status}` });
     }
-    
-    // Update status based on consent
+
     if (consent === false) {
       request.status = 'rejected';
     } else {
       request.status = 'approved';
     }
-    
     await request.save();
-    
-    // Emit socket notification to requester
+
     const io = req.app.get('io');
     io.to(`user_${request.requestedBy}`).emit('exportResponse', {
       roomId,
       status: request.status
     });
-    
+
     res.json({ request, action: 'updated' });
     
   } catch (error) {

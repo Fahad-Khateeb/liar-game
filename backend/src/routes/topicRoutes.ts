@@ -1,3 +1,4 @@
+// backend/src/routes/topicRoutes.ts
 import { Router } from 'express';
 import Topic from '../models/Topic';
 import { authenticate } from '../middleware/auth';

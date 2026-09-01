@@ -1,3 +1,4 @@
+// backend/src/models/Topic.ts
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface ITopic extends Document {

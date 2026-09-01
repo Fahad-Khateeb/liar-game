@@ -1,13 +1,11 @@
 // backend/src/controllers/analysis/analysisController.ts
 import { Request, Response } from 'express';
-import AnalysisReport from '../../models/AnalysisReport';
 import UserStatistics from '../../models/UserStatistics';
 import { analysisService } from '../../services/AnalysisService';
-import { extractMessages, createConversationContext, validateAnalysisRequest } from './analysisHelpers';
+import { validateAnalysisRequest } from './analysisHelpers';
 import { mapFeatures } from './analysisFeatureMapper';
-import { updateChallengeStats, generateStatsFromReports } from './analysisStatistics';
-import { checkAchievements } from './analysisAchievements';
-import { AnalysisReport as IAnalysisReport, ReportMessage } from './types';
+import { updateChallengeStats } from './analysisStatistics';
+// import { checkAchievements } from './analysisAchievements';
 
 export class AnalysisController {
   
@@ -15,21 +13,11 @@ export class AnalysisController {
     try {
       const { roomId } = req.params;
       const userId = req.userId;
-      const username = req.username || 'user';
-      const { messages, topic, opponentUsername, topicCategory, duration, mode, challengeData } = req.body;
+      const { messages, topic, opponentUsername, duration, mode, challengeData } = req.body;
 
       validateAnalysisRequest(messages, userId);
 
-      const existingReport = await AnalysisReport.findOne({ roomId, userId });
-      if (existingReport) {
-        res.json({ message: 'Analysis already exists', report: existingReport });
-        return;
-      }
-
-      const { userMessages, opponentMessages } = extractMessages(messages, userId!);
-      const fullTranscript = createConversationContext(messages);
-
-      // Format messages for analysis service with sender info
+      // Format messages for analysis service
       const formattedMessages = messages.map((m: any) => ({
         text: m.text,
         sender: m.senderId === userId ? 'user' : 'opponent'
@@ -38,60 +26,37 @@ export class AnalysisController {
       console.log('📤 Calling analysis service...');
       const analysisResult = await analysisService.analyze(formattedMessages, topic);
 
-      // Map linguistic features for both users
-      const userFeatures = analysisResult.linguistic.user?.features ? 
-        mapFeatures({ features: analysisResult.linguistic.user.features }) : null;
-      const opponentFeatures = analysisResult.linguistic.opponent?.features ?
-        mapFeatures({ features: analysisResult.linguistic.opponent.features }) : null;
-
-      const report = new AnalysisReport({
+      // Build report object
+      const report = {
         roomId,
-        username,
+        username: req.username || 'user',
         opponentUsername: opponentUsername || 'opponent',
         challengeData: challengeData || null,
         session: {
           topic: topic || 'General Conversation',
-          topicCategory: topicCategory || 'General',
+          topicCategory: req.body.topicCategory || 'General',
           duration: duration || 0,
           date: new Date(),
           mode: mode || 'classic'
         },
-        userMessages: userMessages.map((m: any, i: number): ReportMessage => ({
-          text: m.text,
-          timestamp: new Date(m.timestamp || Date.now()),
-          position: i
-        })),
-        opponentMessages: opponentMessages.map((m: any, i: number): ReportMessage => ({
-          text: m.text,
-          timestamp: new Date(m.timestamp || Date.now()),
-          position: i
-        })),
-        conversationContext: fullTranscript,
-        
-        // Linguistic - per user
-        features: userFeatures,
+        features: analysisResult.linguistic.user?.features ? 
+          mapFeatures({ features: analysisResult.linguistic.user.features }) : null,
         summary: analysisResult.linguistic.user?.summary || {},
-        opponentFeatures: opponentFeatures,
+        opponentFeatures: analysisResult.linguistic.opponent?.features ?
+          mapFeatures({ features: analysisResult.linguistic.opponent.features }) : null,
         opponentSummary: analysisResult.linguistic.opponent?.summary || {},
-        
-        // Critical - per user (entailment scores)
         criticalThinking: analysisResult.critical.user || {},
         opponentCriticalThinking: analysisResult.critical.opponent || {},
-        
-        // Social - per user (emotion)
         socialEmotional: analysisResult.social.user || {},
         opponentSocialEmotional: analysisResult.social.opponent || {},
-        
         combinedSummary: analysisResult.combined_summary,
-        
         processingTime: Date.now() - (req.body._startTime || Date.now())
-      });
+      };
 
-      await report.save();
-      console.log('📊 Report saved, updating user statistics...');
-      await AnalysisController.updateUserStatistics(userId!, username, report);
-      console.log('📊 User statistics updated successfully');
+      // Update MongoDB stats
+      await AnalysisController.updateUserStatistics(userId!, req.username || 'user', report);
 
+      console.log('📊 Analysis completed, returning report');
       res.json({ success: true, message: 'Analysis completed', report });
 
     } catch (error: any) {
@@ -116,19 +81,22 @@ export class AnalysisController {
     }
   }
 
-  static async updateUserStatistics(userId: string, username: string, report: IAnalysisReport): Promise<any> {
+  static async updateUserStatistics(userId: string, username: string, report: any): Promise<void> {
     try {
       let stats = await UserStatistics.findOne({ userId });
       if (!stats) {
         stats = new UserStatistics({ userId, username });
       }
       
+      // Update stats using the report
       updateChallengeStats(stats, report);
-      // await checkAchievements(stats, report); --- to be done later
+      
+      // Save to MongoDB
       await stats.save();
+      console.log('📊 User statistics updated successfully');
       
     } catch (error) {
-      console.error('Error updating statistics:', error);
+      console.error('❌ Error updating statistics:', error);
       throw error;
     }
   }
@@ -142,16 +110,13 @@ export class AnalysisController {
       
       let stats = await UserStatistics.findOne({ userId });
       if (!stats) {
-        stats = await AnalysisController.generateStats(userId);
+        stats = new UserStatistics({ userId, username: req.username || 'user' });
+        await stats.save();
       }
 
       res.json({ stats });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
-  }
-
-  static async generateStats(userId: string) {
-    return await generateStatsFromReports(userId);
   }
 }

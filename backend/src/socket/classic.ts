@@ -86,7 +86,7 @@ export function handleClassic(ctx: SocketContext) {
   });
 
   socket.on('endConversation', ({ roomId }: { roomId: string }) => {
-    endConversation(roomId, io, rooms);
+    endClassic(roomId, io, rooms);
   });
 
   socket.on('disconnect', () => {
@@ -110,13 +110,14 @@ function startTimer(roomId: string, io: any, rooms: Map<string, RoomData>) {
       clearInterval(room.timer!);
       room.timer = null;
       io.to(roomId).emit('timerEnd', { roomId });
-      endConversation(roomId, io, rooms);
+      endClassic(roomId, io, rooms);
     }
   }, 1000);
 }
 
-function endConversation(roomId: string, io: any, rooms: Map<string, RoomData>) {
+function endClassic(roomId: string, io: any, rooms: Map<string, RoomData>) {
   const room = rooms.get(roomId);
+  if(room?.mode === 'classic'){
   if (!room) return;
 
   if (room.timer) {
@@ -140,6 +141,7 @@ function endConversation(roomId: string, io: any, rooms: Map<string, RoomData>) 
 
   rooms.delete(roomId);
   console.log(`🏁 Room cleaned up: ${roomId}`);
+  }
 }
 
 function handleDisconnect(socketId: string, io: any, rooms: Map<string, RoomData>) {
@@ -166,7 +168,7 @@ function handleDisconnect(socketId: string, io: any, rooms: Map<string, RoomData
             io.to(`user_${remaining}`).emit('opponentReconnectTimeout', {
               message: 'Opponent did not reconnect. Session ended.'
             });
-            endConversation(roomId, io, rooms);
+            endClassic(roomId, io, rooms);
           }
         }, 15 * 60 * 1000);
       }

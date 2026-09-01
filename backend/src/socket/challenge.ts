@@ -360,8 +360,10 @@ export function handleChallenge(ctx: SocketContext) {
     }
   });
 
-  // ============ END CONVERSATION ============
-  socket.on('endConversation', ({ roomId }: { roomId: string }) => {
+  // ============ END CHALLENGE ============
+  socket.on('endChallenge', ({ roomId }: { roomId: string }) => {
+    console.log(`🔴 MANUAL END - calling endChallenge for ${roomId}`);
+    // Force cleanup on manual end
     endChallenge(roomId, io, rooms);
   });
 
@@ -444,6 +446,7 @@ function startChallengePickTimer(roomId: string, io: any, rooms: Map<string, Roo
         timestamp: new Date()
       });
 
+      console.log(`🔴 PICK TIMER EXPIRED - calling endChallenge for ${roomId}`);
       endChallenge(roomId, io, rooms);
     }
   }, 1000);
@@ -485,6 +488,7 @@ function startChallengeDeclareTimer(roomId: string, io: any, rooms: Map<string, 
         timestamp: new Date()
       });
 
+      console.log(`🔴 DECLARE TIMER EXPIRED - calling endChallenge for ${roomId}`);
       endChallenge(roomId, io, rooms);
     }
   }, 1000);
@@ -497,8 +501,19 @@ function startChallengeDecideTimer(roomId: string, io: any, rooms: Map<string, R
 
   room.timers.decide = setInterval(() => {
     const currentRoom = rooms.get(roomId);
+    console.log(`⏰ DECIDE TIMER TICK - phase: ${currentRoom?.phase}, timeLeft: ${currentRoom?.timeLefts?.decide}`);
+    
     if (!currentRoom) {
       clearInterval(room.timers.decide!);
+      room.timers.decide = null;
+      return;
+    }
+
+    // ✅ Stop timer if phase is no longer decide
+    if (currentRoom.phase !== 'decide') {
+      console.log(`⏹️🔴 DECIDE TIMER STOPPING - phase changed to: ${currentRoom.phase}`);
+      clearInterval(currentRoom.timers.decide!);
+      currentRoom.timers.decide = null;
       return;
     }
 
@@ -511,14 +526,13 @@ function startChallengeDecideTimer(roomId: string, io: any, rooms: Map<string, R
     if (currentRoom.timeLefts.decide <= 0) {
       clearInterval(currentRoom.timers.decide!);
       currentRoom.timers.decide = null;
-
       io.to(roomId).emit('systemMessage', {
         id: `system-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`,
         text: '⏰ Timer expired - decisions were not locked in time. Session cancelled.',
         userId: 'system',
         timestamp: new Date()
       });
-
+      console.log(`🔴 DECIDE TIMER EXPIRED - calling endChallenge for ${roomId}`);
       endChallenge(roomId, io, rooms);
     }
   }, 1000);
@@ -534,43 +548,21 @@ function endChallenge(roomId: string, io: any, rooms: Map<string, RoomData>) {
 
   const shouldSave = room.phase === 'aftermath';
 
-  // Clear all timers
-  if (room.timer) {
-    clearInterval(room.timer);
-    room.timer = null;
-  }
-  if (room.timers.pick) {
-    clearInterval(room.timers.pick);
-    room.timers.pick = null;
-  }
-  if (room.timers.declare) {
-    clearInterval(room.timers.declare);
-    room.timers.declare = null;
-  }
-  if (room.timers.decide) {
-    clearInterval(room.timers.decide);
-    room.timers.decide = null;
-  }
-  if (room.reconnectTimer) {
-    clearTimeout(room.reconnectTimer);
-    room.reconnectTimer = undefined;
-  }
+  // Clear timers
+  if (room.timer) clearInterval(room.timer);
+  if (room.timers.pick) clearInterval(room.timers.pick);
+  if (room.timers.declare) clearInterval(room.timers.declare);
+  if (room.timers.decide) clearInterval(room.timers.decide);
+  if (room.reconnectTimer) clearTimeout(room.reconnectTimer);
 
-  io.to(roomId).emit('conversationEnded', {
+  // ✅ Emit event to both users
+  io.to(roomId).emit('challengeEnded', {
     roomId,
     reason: shouldSave ? 'completed' : 'cancelled'
   });
 
-  // Remove all sockets from room
-  const socketRoom = io.sockets.adapter.rooms.get(roomId);
-  if (socketRoom) {
-    for (const socketId of socketRoom) {
-      io.sockets.sockets.get(socketId)?.leave(roomId);
-    }
-  }
-
-  rooms.delete(roomId);
-  console.log(`🏁 Challenge room cleaned up: ${roomId}, reason: ${shouldSave ? 'completed' : 'cancelled'}`);
+  // ✅ Don't clean up here - let disconnect handle it
+  console.log(`📤 challengeEnded emitted to room: ${roomId}`);
 }
 
 // ============ DISCONNECT HANDLER ============
@@ -580,8 +572,16 @@ function handleDisconnect(socketId: string, io: any, rooms: Map<string, RoomData
       room.users.delete(socketId);
       console.log(`🔴 User disconnected from challenge room ${roomId}, ${room.users.size} remaining`);
 
+      // Clean up when all users leave
       if (room.users.size === 0) {
+        const socketRoom = io.sockets.adapter.rooms.get(roomId);
+        if (socketRoom) {
+          for (const socketId of socketRoom) {
+            io.sockets.sockets.get(socketId)?.leave(roomId);
+          }
+        }
         rooms.delete(roomId);
+        console.log(`🏁 Room cleaned up via disconnect: ${roomId}`);
         return;
       }
 
@@ -598,6 +598,7 @@ function handleDisconnect(socketId: string, io: any, rooms: Map<string, RoomData
             io.to(`user_${remaining}`).emit('opponentReconnectTimeout', {
               message: 'Opponent did not reconnect. Session ended.'
             });
+            console.log(`🔴 DISCONNECT TIMEOUT - calling endChallenge for ${roomId}`);
             endChallenge(roomId, io, rooms);
           }
         }, 15 * 60 * 1000);

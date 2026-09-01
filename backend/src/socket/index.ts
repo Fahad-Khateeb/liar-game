@@ -32,20 +32,58 @@ export function setupSocketIO(io: Server) {
 
   io.on('connection', (socket: Socket) => {
     const userId = socket.data.userId;
+    console.log(`🟢 Socket connected: ${socket.id}, userId: ${userId}`);
     
     if (userId) {
-      console.log(`🟢 User connected: ${userId}`);
       socket.join(`user_${userId}`);
-      socket.emit('authenticated', { success: true });
+      const room = io.sockets.adapter.rooms.get(`user_${userId}`);
+      console.log(`📤 user_${userId} room has ${room?.size || 0} sockets after join`);
     } else {
-      console.log('🟢 Socket connected (unauthenticated)');
+      console.log(`⚠️ Socket connected but no userId: ${socket.id}`);
     }
+
+    socket.on('joinUserRoom', (userId: string) => {
+      socket.join(`user_${userId}`);
+      console.log(`📤 User ${userId} joined their private room`);
+    });
 
     // Manual authenticate fallback
     socket.on('authenticate', (userId: string) => {
       socket.data.userId = userId;
       socket.join(`user_${userId}`);
       socket.emit('authenticated', { success: true });
+      console.log(`🔑 User authenticated manually: ${userId}`);
+    });
+
+    socket.on('testExport', (data) => {
+      console.log('🔔 Test export received:', data);
+      
+      // Get all rooms the sender is in
+      const rooms = Array.from(socket.rooms);
+      console.log('🔔 Sender rooms:', rooms);
+      
+      // Emit to all rooms the sender is in
+      rooms.forEach(roomId => {
+        if (roomId !== socket.id) { // Skip the socket ID room
+          io.to(roomId).emit('exportRequested', {
+            roomId: data.roomId,
+            requestedBy: 'Test User',
+            requestedByUsername: 'Test User',
+            test: true
+          });
+        }
+      });
+      
+      // Also emit to the specific user room
+      const userId = socket.data.userId;
+      if (userId) {
+        io.to(`user_${userId}`).emit('exportRequested', {
+          roomId: data.roomId,
+          requestedBy: 'Test User',
+          requestedByUsername: 'Test User',
+          test: true
+        });
+      }
     });
 
     // Route events to handlers
@@ -54,5 +92,9 @@ export function setupSocketIO(io: Server) {
     handleMatchmaking(ctx);
     handleClassic(ctx);
     handleChallenge(ctx);
+
+    socket.on('disconnect', () => {
+      console.log(`🔴 Socket disconnected: ${socket.id}, userId: ${socket.data.userId}`);
+    });
   });
 }

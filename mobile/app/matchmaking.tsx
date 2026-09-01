@@ -5,6 +5,7 @@ import { Text } from '../app/components/Text';
 import { connectSocket, getMe } from '../services/api';
 import { Colors, MatchmakingStyles } from './styles';
 import { Socket } from 'socket.io-client';
+import { useConversation } from './context/ConversationContext';
 
 export default function MatchmakingScreen({ route, navigation }: any) {
   const { topic, duration, mode } = route.params || {};
@@ -12,6 +13,7 @@ export default function MatchmakingScreen({ route, navigation }: any) {
   const [queueStatus, setQueueStatus] = useState('Loading...');
   const socketRef = useRef<Socket | null>(null);
   const userRef = useRef<any>(null);
+  const { setIsInConversation } = useConversation();
 
   useEffect(() => {
     init();
@@ -47,13 +49,26 @@ export default function MatchmakingScreen({ route, navigation }: any) {
 
       socket.on('classicFound', (data: any) => {
         console.log('🎯 Classic match found!', data);
-        navigation.replace('Classic', { roomId: data.roomId, opponent: data.opponent });
+        setIsInConversation(true);
+        navigation.replace('Classic', { 
+          roomId: data.roomId, 
+          opponent: data.opponent,
+          topicId: data.topicId,
+          opponentId: data.opponentId,
+          mode: mode
+         });
       });
 
       socket.on('challengeFound', (data: any) => {
         console.log('🎯 Challenge match found!', data);
+        setIsInConversation(true);
         console.log('🔌 Socket connected?', socket.connected);
-        navigation.replace('Challenge', { roomId: data.roomId, opponent: data.opponent });
+        navigation.replace('Challenge', { 
+          roomId: data.roomId, 
+          opponent: data.opponent,
+          opponentId: data.opponentId ,
+          mode: mode
+         });
       });
 
       socket.on('connect_error', (error: any) => {

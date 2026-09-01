@@ -6,7 +6,6 @@ import { AuthProvider, useAuth } from './app/context/AuthContext';
 import NotificationManager from './app/components/NotificationManager';
 import { ConversationProvider, useConversation } from './app/context/ConversationContext';
 import OngoingConversationRibbon from './app/components/OngoingConversationRibbon';
-import { ChallengeProvider } from './app/conversation/challenge/context/ChallengeContext';
 
 // Screens
 import LoginScreen from './app/login';
@@ -93,9 +92,7 @@ export default function App() {
   return (
     <AuthProvider>
       <ConversationProvider>
-        <ChallengeProvider>
           <RootNavigator navigationRef={navigationRef} />
-        </ChallengeProvider>
       </ConversationProvider>
     </AuthProvider>
   );

@@ -1,10 +1,9 @@
 // mobile/app/chatLogView.tsx
 import React from 'react';
-import { View, FlatList, TouchableOpacity } from 'react-native';
+import { View, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Text } from '../app/components/Text';
+import { Text } from './components/Text';
 import { Colors, ConversationStyles } from './styles';
-import Sidebar, { SideBarButton } from './components/Sidebar';
 
 interface Message {
   userId: string;
@@ -13,12 +12,29 @@ interface Message {
   timestamp: Date;
 }
 
-export default function ChatLogView({ route, navigation }: any) {
-  const { messages, topic, participants, mode } = route.params || {};
-  const [sidebarOpen, setSidebarOpen] = React.useState(false);
+export default function ChatLogView({ route }: any) {
+  const { messages, participants, topic, currentUserId } = route.params || {};
+
+  const formatTime = (timestamp: Date) => {
+    if (!timestamp) return '';
+    return new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  };
 
   const renderMessage = ({ item }: { item: Message }) => {
-    const isOwn = item.userId === 'current_user_id'; // or use participants
+    if (!item) return null;
+    
+    if (item.userId === 'system') {
+      return (
+        <View style={ConversationStyles.systemMessageContainer}>
+          <Text style={ConversationStyles.systemMessageText}>{item.text}</Text>
+        </View>
+      );
+    }
+
+    // Use currentUserId from params, fallback to participants[0] if not provided
+    const userId = currentUserId || participants?.[0]?.userId;
+    const isOwn = item.userId === userId;
+    
     return (
       <View style={[
         ConversationStyles.msgWrapper,
@@ -30,10 +46,10 @@ export default function ChatLogView({ route, navigation }: any) {
         ]}>
           <View style={ConversationStyles.msgMeta}>
             <Text style={ConversationStyles.msgUsername}>
-              {item.username}
+              {isOwn ? 'You' : item.username}
             </Text>
             <Text style={ConversationStyles.msgTime}>
-              {new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              {formatTime(item.timestamp)}
             </Text>
           </View>
           <Text style={ConversationStyles.msgText}>{item.text}</Text>
@@ -42,35 +58,31 @@ export default function ChatLogView({ route, navigation }: any) {
     );
   };
 
+  // Debug log to check data
+  console.log('📊 ChatLogView received:', { 
+    messagesCount: messages?.length, 
+    participants: participants?.length,
+    currentUserId 
+  });
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.background }}>
       <View style={ConversationStyles.container}>
-        {/* Header */}
         <View style={ConversationStyles.header}>
-          <Text style={ConversationStyles.title}>
-            {mode === 'challenge' ? '🎯 Challenge Log' : '📜 Conversation Log'}
-          </Text>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Text style={{ fontSize: 18, color: Colors.text }}>✕</Text>
-          </TouchableOpacity>
+          <Text style={ConversationStyles.title}>{topic?.title || 'Chat Log'}</Text>
         </View>
-
-        {/* Messages */}
         <FlatList
           data={messages || []}
           renderItem={renderMessage}
-          keyExtractor={(_, index) => String(index)}
+          keyExtractor={(item, index) => `msg-${index}-${item?.timestamp || Date.now()}`}
           style={ConversationStyles.chatArea}
           contentContainerStyle={ConversationStyles.chatContent}
           showsVerticalScrollIndicator={false}
-        />
-
-        <SideBarButton onPress={() => setSidebarOpen(true)} />
-        <Sidebar
-          isOpen={sidebarOpen}
-          onClose={() => setSidebarOpen(false)}
-          navigation={navigation}
-          currentScreen="History"
+          ListEmptyComponent={
+            <View style={{ padding: 20, alignItems: 'center' }}>
+              <Text style={{ color: Colors.textSecondary }}>No messages to display</Text>
+            </View>
+          }
         />
       </View>
     </SafeAreaView>
