@@ -5,6 +5,7 @@ export { SidebarStyles } from './sidebar';
 // Screen-specific styles
 export { AuthStyles } from './screens/auth';
 export { HomeStyles } from './screens/home';
+export { ConfigStyles } from './screens/config';
 export { TopicsStyles } from './screens/topics';
 export { MatchmakingStyles } from './screens/matchmaking';
 export { ConversationStyles } from './screens/conversation';

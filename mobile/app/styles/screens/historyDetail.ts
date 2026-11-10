@@ -175,17 +175,19 @@ export const HistoryDetailStyles = StyleSheet.create({
   },
 
   approveBtn: {
-    backgroundColor: Colors.success || '#00c851',
+    backgroundColor: Colors.success,
     paddingVertical: 10,
     paddingHorizontal: 24,
     borderRadius: 8,
+    flex: 1,
   },
 
   rejectBtn: {
-    backgroundColor: Colors.error || '#ff4444',
+    backgroundColor: Colors.error,
     paddingVertical: 10,
     paddingHorizontal: 24,
     borderRadius: 8,
+    flex: 1,
   },
 
   // ----- Buttons -----
@@ -311,5 +313,29 @@ export const HistoryDetailStyles = StyleSheet.create({
     color: Colors.textSecondary,
     textAlign: 'center',
     marginTop: 2,
+  },
+
+  resetBtn: {
+    padding: 8,
+    alignSelf: 'flex-end',
+    marginRight: 8,
+  },
+  resetBtnText: {
+    fontSize: 12,
+    color: Colors.error,
+  },
+  responseRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  viewPostBtn: {
+    backgroundColor: Colors.primary,
+    padding: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  viewPostBtnText: {
+    color: Colors.text,
+    fontWeight: '600',
   },
 });

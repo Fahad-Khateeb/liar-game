@@ -142,7 +142,7 @@ export const ForumPostStyles = StyleSheet.create({
     marginBottom: 4,
   },
 
-  conversationLog: {
+  log: {
     backgroundColor: Colors.background,
     borderRadius: 8,
     padding: 12,
@@ -447,5 +447,10 @@ export const ForumPostStyles = StyleSheet.create({
   // ----- Utilities -----
   disabled: {
     opacity: 0.6,
+  },
+
+  deletedText: {
+    fontStyle: 'italic',
+    color: Colors.textSecondary,
   },
 });

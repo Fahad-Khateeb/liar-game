@@ -1,22 +1,38 @@
 // mobile/services/localStorage.ts
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+interface Topic {
+  id: number;
+  title: string;
+  category: string;
+}
+
 const CONVERSATION_KEY_PREFIX = 'conversation_';
 
+// ============ Topic =============
+
+export const getTopicById = async (id: number): Promise<Topic | null> => {
+  const data = await AsyncStorage.getItem('topics');
+  if (!data) return null;
+  const topics: Topic[] = JSON.parse(data);
+  return topics.find(t => t.id === id) || null;
+};
+
+// ============ Topic Selection ============
+
+export const setSelectedTopicId = (id: number) =>
+  AsyncStorage.setItem('selectedTopicId', JSON.stringify(id));
+
+export const getSelectedTopicId = async (): Promise<number | null> => {
+  const data = await AsyncStorage.getItem('selectedTopicId');
+  return data ? JSON.parse(data) : null;
+};
+
 // ============ Conversation Logs ============
-export const saveConversationLog = async (roomId: string, data: any) => {
+export const saveConversation = async (roomId: string, data: any) => {
   try {
     const key = `${CONVERSATION_KEY_PREFIX}${roomId}`;
     await AsyncStorage.setItem(key, JSON.stringify(data));
-    console.log(`💾 ${data.mode || 'conversation'} saved locally:`, roomId);
-    console.log('📝 Messages saved:', data.messages?.length || 0);
-    
-    // ✅ Verify it was saved
-    const saved = await AsyncStorage.getItem(key);
-    const parsed = saved ? JSON.parse(saved) : null;
-    console.log('✅ Verified saved data roomId:', parsed?.roomId);
-    console.log('✅ Verified saved data messages:', parsed?.messages?.length || 0);
-    
     return true;
   } catch (error) {
     console.error('❌ Failed to save conversation:', error);
@@ -24,23 +40,18 @@ export const saveConversationLog = async (roomId: string, data: any) => {
   }
 };
 
-export const getConversationLog = async (roomId: string) => {
+export const getConversation = async (roomId: string) => {
   try {
     const key = `${CONVERSATION_KEY_PREFIX}${roomId}`;
     const data = await AsyncStorage.getItem(key);
-    if (!data) {
-      console.log('❌ No conversation log found for roomId:', roomId);
-      return null;
-    }
-    console.log('✅ Conversation log found for roomId:', roomId);
-    return JSON.parse(data);
+    return data ? JSON.parse(data) : null;
   } catch (error) {
     console.error('❌ Failed to read conversation:', error);
     return null;
   }
 };
 
-export const getAllConversationLogs = async (mode?: 'classic' | 'challenge') => {
+export const getAllConversations = async (mode?: 'classic' | 'challenge') => {
   try {
     const keys = await AsyncStorage.getAllKeys();
     const conversationKeys = keys.filter(key => key.startsWith(CONVERSATION_KEY_PREFIX));
@@ -54,7 +65,6 @@ export const getAllConversationLogs = async (mode?: 'classic' | 'challenge') => 
         }
       }
     }
-    console.log(`📋 Found ${logs.length} conversation logs${mode ? ` (${mode})` : ''}`);
     return logs;
   } catch (error) {
     console.error('❌ Failed to list conversations:', error);
@@ -119,13 +129,13 @@ export const deleteExportRequest = async (roomId: string) => {
 
 export const updateConversationExportStatus = async (
   roomId: string, 
-  status: 'pending' | 'approved' | 'rejected',
+  status: null | 'pending' | 'approved' | 'rejected',
   expiresAt?: string
 ) => {
-  const log = await getConversationLog(roomId);
+  const log = await getConversation(roomId);
   if (log) {
     log.exportStatus = status;
     if (expiresAt) log.expiresAt = expiresAt;
-    await saveConversationLog(roomId, log);
+    await saveConversation(roomId, log);
   }
 };

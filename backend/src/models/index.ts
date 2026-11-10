@@ -1,13 +1,11 @@
 // backend/src/models/index.ts
-export { default as AnalysisReport } from './AnalysisReport';
-export { default as User } from './User';
-export { default as ForumPost } from './ForumPost';
-export { default as ForumComment } from './ForumComment';
-export { default as UserStatistics } from './UserStatistics';
-export { default as Vote } from './Vote';
-export { default as Topic } from './Topic';
+export { User } from './User';
+export { Post } from './Post';
+export { Config } from './Config'
 
 // Export types for reuse
-export type { ILinguisticFeatures, ILinguisticSummary } from './LinguisticData';
-export type { ICriticalThinkingData } from './CriticalThinkingData';
-export type { ISocialEmotionalData } from './SocialEmotionalData';
+export type { 
+    LinguisticFeatures, LinguisticSummary,
+    CriticalThinkingData, 
+    SocialEmotionalData, EmotionPerMessage, EmotionAggregate 
+} from './Analysis';

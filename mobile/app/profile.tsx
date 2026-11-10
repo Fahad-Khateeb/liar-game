@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, TouchableOpacity, Alert, ActivityIndicator, ScrollView } from 'react-native';
 import { Text } from '../app/components/Text';
-import { getMe, removeAuthToken, clearSelectedTopic, apiRequest } from '../services/api';
+import { getMe, removeAuthToken, apiRequest } from '../services/api';
 import { CommonActions } from '@react-navigation/native';
 import { Colors, ProfileStyles } from './styles';
 import Sidebar, { SideBarButton } from './components/Sidebar';
@@ -23,6 +23,7 @@ export default function ProfileScreen({ navigation }: any) {
   const [isOwner, setIsOwner] = useState(false);
   const [challengeStats, setChallengeStats] = useState<any>(null);
   const [trendHistory, setTrendHistory] = useState<any[]>([]);
+  const [classicStats, setClassicStats] = useState<any>(null);
 
   useEffect(() => {
     if (userId) {
@@ -37,9 +38,58 @@ export default function ProfileScreen({ navigation }: any) {
       const data = await getMe();
       setUser(data);
       setIsOwner(true);
-      const stats = await apiRequest('/api/stats', 'GET');
-      setChallengeStats(stats?.stats?.challengeStats || null);
-      setTrendHistory(stats?.stats?.trendHistory || []);
+      
+      const response = await apiRequest('/api/users/stats', 'GET');
+      // ✅ stats is inside response.stats
+      const stats = response.stats || [];
+
+      // Parse classicStats (index 3)
+      const classicStatsData = stats[3] || [];
+      setClassicStats({
+        totalSessions: classicStatsData[0] || 0,
+        linguistic: classicStatsData[1] || [],
+        critical: classicStatsData[2] || [],
+        social: classicStatsData[3] || []
+      });
+      
+      if (stats.length > 0) {
+        // ✅ stats[0] = totalSessions
+        // ✅ stats[1] = trendHistory
+        // ✅ stats[2] = challengeStats
+        // ✅ stats[3] = classicStats
+        // ✅ stats[4] = achievements
+        
+        const challengeStats = stats[2] || [];
+        setChallengeStats({
+          totalSessions: challengeStats[0] || 0,
+          honesty: challengeStats[1] || 0,
+          trust: challengeStats[2] || 0,
+          deduction: challengeStats[3] || 0,
+          pickPrediction: challengeStats[4] || 0,
+          guessPrediction: challengeStats[5] || 0,
+          consistency: challengeStats[6] || 0,
+          originalPickPreference: { 
+            red: challengeStats[7]?.[0] || 0, 
+            blue: challengeStats[7]?.[1] || 0 
+          },
+          finalPickPreference: { 
+            red: challengeStats[8]?.[0] || 0, 
+            blue: challengeStats[8]?.[1] || 0 
+          }
+        });
+        
+        const trend = stats[1] || [0, [], [], [], [], []];
+        const trendData = trend[0] > 0 ? 
+          Array.from({ length: trend[0] }, (_, i) => ({
+            totalSessions: i + 1,
+            honesty: trend[1]?.[i] || 0,
+            trust: trend[2]?.[i] || 0,
+            deduction: trend[3]?.[i] || 0,
+            pickPrediction: trend[4]?.[i] || 0,
+            guessPrediction: trend[5]?.[i] || 0
+          })) : [];
+        setTrendHistory(trendData);
+      }
     } catch (error) {
       Alert.alert('Error', 'Failed to load profile');
     } finally {
@@ -52,9 +102,51 @@ export default function ProfileScreen({ navigation }: any) {
       const data = await apiRequest(`/api/users/${targetUserId}`, 'GET');
       setUser(data);
       setIsOwner(false);
-      const stats = await getUserStatistics();
-      setChallengeStats(stats?.stats?.challengeStats || null);
-      setTrendHistory(stats?.stats?.trendHistory || []);
+      
+      const response = await apiRequest('/api/users/stats', 'GET');
+      const stats = response.stats || [];
+
+            const classicStatsData = stats[3] || [];
+      setClassicStats({
+        totalSessions: classicStatsData[0] || 0,
+        linguistic: classicStatsData[1] || [],
+        critical: classicStatsData[2] || [],
+        social: classicStatsData[3] || []
+      });
+      
+      if (stats.length > 0) {
+        const challengeStats = stats[2] || [];
+        setChallengeStats({
+          totalSessions: challengeStats[0] || 0,
+          honesty: challengeStats[1] || 0,
+          trust: challengeStats[2] || 0,
+          deduction: challengeStats[3] || 0,
+          pickPrediction: challengeStats[4] || 0,
+          guessPrediction: challengeStats[5] || 0,
+          consistency: challengeStats[6] || 0,
+          originalPickPreference: {
+            red: challengeStats[7]?.[0] || 0,
+            blue: challengeStats[7]?.[1] || 0
+          },
+          finalPickPreference: {
+            red: challengeStats[8]?.[0] || 0,
+            blue: challengeStats[8]?.[1] || 0
+          }
+        });
+        
+        const trend = stats[1] || [0, [], [], [], [], []];
+        const trendData = trend[0] > 0
+          ? Array.from({ length: trend[0] }, (_, i) => ({
+              totalSessions: i + 1,
+              honesty: trend[1]?.[i] || 0,
+              trust: trend[2]?.[i] || 0,
+              deduction: trend[3]?.[i] || 0,
+              pickPrediction: trend[4]?.[i] || 0,
+              guessPrediction: trend[5]?.[i] || 0
+            }))
+          : [];
+        setTrendHistory(trendData);
+      }
     } catch (error) {
       Alert.alert('Error', 'Failed to load user profile');
     } finally {
@@ -72,7 +164,6 @@ export default function ProfileScreen({ navigation }: any) {
           text: 'Logout',
           style: 'destructive',
           onPress: async () => {
-            await clearSelectedTopic();
             await removeAuthToken();
             navigation.replace('Login');
           }
@@ -138,8 +229,8 @@ export default function ProfileScreen({ navigation }: any) {
         {/* Total Sessions */}
         <View style={ProfileStyles.stats}>
           <View style={ProfileStyles.statItem}>
-            <Text style={ProfileStyles.statNum}>{user?.totalConversations || 0}</Text>
-            <Text style={ProfileStyles.statLabel}>Sessions</Text>
+            <Text style={ProfileStyles.statNum}>{classicStats?.totalSessions || 0}</Text>
+            <Text style={ProfileStyles.statLabel}>Classic</Text>
           </View>
           {hasStats && (
             <View style={ProfileStyles.statItem}>

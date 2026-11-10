@@ -1,20 +1,18 @@
 // mobile/App.tsx
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AuthProvider, useAuth } from './app/context/AuthContext';
 import NotificationManager from './app/components/NotificationManager';
-import { ConversationProvider, useConversation } from './app/context/ConversationContext';
 import OngoingConversationRibbon from './app/components/OngoingConversationRibbon';
 
 // Screens
 import LoginScreen from './app/login';
 import RegisterScreen from './app/register';
 import HomeScreen from './app/index';
-import TopicsScreen from './app/topics';
 import MatchmakingScreen from './app/matchmaking';
-import ClassicScreen from './app/conversation/classic/classicScreen';
-import ChallengeScreen from './app/conversation/challenge/challengeScreen';
+import ClassicScreen from './app/classicScreen';
+import ChallengeScreen from './app/challengeScreen';
 import HistoryScreen from './app/history';
 import HistoryDetailScreen from './app/historyDetail';
 import ForumScreen from './app/forum';
@@ -28,7 +26,6 @@ const Stack = createNativeStackNavigator();
 
 function RootNavigator({ navigationRef }: any) {
   const { isAuthenticated, isLoading, setNavigationReady } = useAuth();
-  const { isInConversation } = useConversation();
   const [currentRoute, setCurrentRoute] = useState<string | null>(null);
 
   useEffect(() => {
@@ -36,17 +33,9 @@ function RootNavigator({ navigationRef }: any) {
       const route = navigationRef?.getCurrentRoute?.();
       setCurrentRoute(route?.name || null);
     });
-    
     setNavigationReady();
-    
     return unsubscribe;
   }, [navigationRef]);
-  
-  console.log('🔍 Ribbon check:', { 
-    isAuthenticated, 
-    isInConversation, 
-    currentRoute 
-  });
 
   if (isLoading) {
     return null;
@@ -67,7 +56,6 @@ function RootNavigator({ navigationRef }: any) {
             <Stack.Screen name="Forum" component={ForumScreen} />
             <Stack.Screen name="ForumPost" component={ForumPostScreen} />
             <Stack.Screen name="Profile" component={ProfileScreen} />
-            <Stack.Screen name="Topics" component={TopicsScreen} />
             <Stack.Screen name="Matchmaking" component={MatchmakingScreen} />
             <Stack.Screen name="Classic" component={ClassicScreen} />
             <Stack.Screen name="Challenge" component={ChallengeScreen} />
@@ -78,9 +66,9 @@ function RootNavigator({ navigationRef }: any) {
           </>
         )}
       </Stack.Navigator>
-      
-      {isAuthenticated && <NotificationManager navigationRef={navigationRef} />}
-      {isAuthenticated && isInConversation && currentRoute !== 'Classic' && currentRoute !== 'Challenge' && (
+
+      {isAuthenticated && <NotificationManager />}
+      {isAuthenticated && currentRoute !== 'Classic' && currentRoute !== 'Challenge' && (
         <OngoingConversationRibbon />
       )}
     </NavigationContainer>
@@ -91,9 +79,7 @@ export default function App() {
   const navigationRef = useNavigationContainerRef();
   return (
     <AuthProvider>
-      <ConversationProvider>
-          <RootNavigator navigationRef={navigationRef} />
-      </ConversationProvider>
+      <RootNavigator navigationRef={navigationRef} />
     </AuthProvider>
   );
 }

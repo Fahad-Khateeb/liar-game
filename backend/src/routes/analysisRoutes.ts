@@ -1,17 +1,12 @@
 // backend/src/routes/analysisRoutes.ts
+
 import { Router } from 'express';
 import { authenticate } from '../middleware/auth';
-import { AnalysisController } from '../controllers/analysis';
+import { analyzeConversation, getStats } from '../controllers/analysisController';
 
 const router = Router();
 
-// Request analysis for a conversation
-router.post('/analyze/:roomId', authenticate, AnalysisController.requestAnalysis);
-
-// Get user statistics
-router.get('/stats', authenticate, AnalysisController.getUserStatistics);
-
-// ✅ Health check for analysis service
-router.get('/analysis-health', authenticate, AnalysisController.checkAnalysisHealth);
+router.post('/analyze', authenticate, analyzeConversation);
+router.get('/stats', authenticate, getStats);
 
 export default router;

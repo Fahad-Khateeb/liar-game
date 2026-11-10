@@ -1,5 +1,6 @@
 // mobile/app/analysis.tsx
-import React, { useEffect, useState } from 'react';
+
+import React, { useState } from 'react';
 import { ScrollView, View, Text } from 'react-native';
 import { 
     AnalysisHeader, 
@@ -10,45 +11,17 @@ import {
     CriticalThinkingSection,
     SocialEmotionalSection
 } from './components/Analysis';
-import { LoadingState, ErrorState } from './components/shared';
-import { getReportLocal } from '../services/localStorage';
+import { ErrorState } from './components/shared';
 import { AnalysisStyles } from './styles';
 import { groupFeatures } from './utils/analysisUtils';
 
 export default function AnalysisScreen({ route, navigation }: any) {
-  const { roomId, report: passedReport } = route.params;
-  const [report, setReport] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { report } = route.params;
   const [activeUser, setActiveUser] = useState<'user' | 'opponent'>('user');
 
-  useEffect(() => {
-    loadAnalysis();
-  }, [roomId]);
-
-  const loadAnalysis = async () => {
-    try {
-      if (passedReport) {
-          setReport(passedReport);
-          setLoading(false);
-          return;
-      }
-
-      const localReport = await getReportLocal(roomId);
-      if (localReport) {
-          setReport(localReport);
-          setLoading(false);
-          return;
-      }
-    } catch (err: any) {
-      setError(err.message || 'Failed to load analysis');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (loading) return <LoadingState />;
-  if (error || !report) return <ErrorState error={error} onBack={() => navigation.goBack()} />;
+  if (!report) {
+    return <ErrorState error="No analysis data found" onBack={() => navigation.goBack()} />;
+  }
 
   const features = activeUser === 'user' ? report.features || {} : report.opponentFeatures || {};
   const groupedFeatures = groupFeatures(features);
@@ -66,7 +39,7 @@ export default function AnalysisScreen({ route, navigation }: any) {
       <AnalysisHeader
         topic={report.session?.topic || 'Conversation'}
         duration={report.session?.duration || 0}
-        date={new Date(report.createdAt).toLocaleDateString()}
+        date={report.createdAt ? new Date(report.createdAt).toLocaleDateString() : ''}
       />
 
       <AnalysisOverview

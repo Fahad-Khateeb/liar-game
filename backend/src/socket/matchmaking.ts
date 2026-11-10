@@ -1,25 +1,48 @@
 // backend/src/socket/matchmaking.ts
 import { SocketContext } from './types';
+import { RoomData } from './types';
 
 export function handleMatchmaking(ctx: SocketContext) {
-  const { socket, io, matchmakingQueue } = ctx;
+  const { socket, io, matchmakingQueue, rooms } = ctx;
 
   socket.on('joinQueue', (data: {
     userId: string;
     username: string;
-    topicId: string | null;
-    topicTitle: string | null;
-    duration: number | null;
+    topicId: number;
+    duration: number;
   }) => {
+
+    // Check if user is already in an active room
+    const userId = data.userId;
+    for (const [, room] of rooms) {
+      if (room.participants.some((p: any) => p.userId === userId) && room.users.size > 0) {
+        socket.emit('matchError', { 
+          message: 'You are already in an active conversation. Please return to it or end it first.' 
+        });
+        return;
+      }
+    }
+
     const isChallenge = data.duration === null;
     console.log(`📋 ${data.username} queued: ${isChallenge ? 'challenge' : 'classic'}`);
 
-    // Find match
+    // Step 1: Try exact duration match
     let match = matchmakingQueue.find(q =>
       q.topicId === data.topicId &&
       q.userId !== data.userId &&
       q.duration === data.duration
     );
+
+    // Step 2: If no exact match, find any match with same topic
+    if (!match) {
+      match = matchmakingQueue.find(q =>
+        q.topicId === data.topicId &&
+        q.userId !== data.userId
+      );
+      if (match) {
+        console.log(`   No exact duration match, using: ${match.username} (${match.duration}s)`);
+      }
+    }
 
     if (match) {
       // Remove match from queue
@@ -28,44 +51,75 @@ export function handleMatchmaking(ctx: SocketContext) {
 
       const roomId = `room_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
 
-      const payload = {
+      const matchedDuration = (!isChallenge && data.duration !== null && match.duration !== null)
+        ? Math.min(data.duration, match.duration)
+        : data.duration;
+
+      // Create room in rooms Map
+      const room: RoomData = {
+        users: new Set(),
+        participants: [
+          { userId: data.userId, username: data.username },
+          { userId: match.userId, username: match.username }
+        ],
+        topicId: isChallenge ? null : data.topicId,
+        duration: isChallenge ? null : matchedDuration,
+      };
+      rooms.set(roomId, room);
+
+      // Challenge payload (5 values)
+      const challengePayload = {
         roomId,
-        yourId: data.userId,
-        opponent: match.username,
+        userId: data.userId,
+        username: data.username,
         opponentId: match.userId,
-        you: data.username,
-        topicId: data.topicId,
-        duration: data.duration
+        opponent: match.username
       };
 
-      const opponentPayload = {
+      const opponentChallengePayload = {
         roomId,
-        opponent: data.username,
-        opponentId: data.userId,    
-        you: match.username,
-        yourId: match.userId,
-        topicId: data.topicId,
-        duration: data.duration
+        userId: match.userId,
+        username: match.username,
+        opponentId: data.userId,
+        opponent: data.username
       };
 
-      // Emit to both users
+      const classicPayload = {
+        roomId,
+        userId: data.userId,
+        username: data.username,
+        opponentId: match.userId,
+        opponent: match.username,
+        topicId: data.topicId,
+        duration: matchedDuration
+      };
+
+      const opponentClassicPayload = {
+        roomId,
+        userId: match.userId,
+        username: match.username,
+        opponentId: data.userId,
+        opponent: data.username,
+        topicId: data.topicId,
+        duration: matchedDuration
+      };
+
+      // Emit found events
       if (isChallenge) {
-        io.to(match.socketId).emit('challengeFound', opponentPayload);
-        socket.emit('challengeFound', payload);
+        io.to(match.socketId).emit('challengeFound', opponentChallengePayload);
+        socket.emit('challengeFound', challengePayload);
       } else {
-        io.to(match.socketId).emit('classicFound', opponentPayload);
-        socket.emit('classicFound', payload);
+        io.to(match.socketId).emit('classicFound', opponentClassicPayload);
+        socket.emit('classicFound', classicPayload);
       }
 
-      console.log(`🎯 ${isChallenge ? 'challenge' : 'classic'} match found! Room: ${roomId}`);
+      console.log(`🎯 ${isChallenge ? 'challenge' : 'classic'} match found! Room: ${roomId}, Duration: ${matchedDuration}s`);
 
     } else {
       matchmakingQueue.push({
         ...data,
         socketId: socket.id
       });
-      socket.emit('queued', { message: 'Waiting for opponent...' });
-      console.log(`   Queue size: ${matchmakingQueue.length}`);
     }
   });
 

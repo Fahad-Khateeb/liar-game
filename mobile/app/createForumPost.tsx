@@ -3,12 +3,12 @@ import React, { useEffect, useState } from 'react';
 import { View, TextInput, TouchableOpacity, Alert, ActivityIndicator, ScrollView } from 'react-native';
 import { Text } from '../app/components/Text';
 import { apiRequest } from '../services/api';
-import { getConversationLog } from '../services/localStorage';
+import { getConversation } from '../services/localStorage';
 import { Colors, CreatePostStyles } from './styles';
 import { getCategoryColor } from './utils/categoryColors';
 import * as Clipboard from 'expo-clipboard';
 
-type PostType = 'conversation' | 'general' | 'challenge';
+type PostType = 'classic' | 'general' | 'challenge';
 
 export default function CreateForumPostScreen({ route, navigation }: any) {
   const { roomId, participants, topic, postType = 'general', mode } = route.params || {};
@@ -20,14 +20,15 @@ export default function CreateForumPostScreen({ route, navigation }: any) {
   const [checking, setChecking] = useState(true);
   const [canShare, setCanShare] = useState(false);
 
-  const isConversationPost = selectedType === 'conversation';
-    
-  // If mode is 'challenge', set type to 'challenge'
+  const isConversationPost = selectedType === 'classic' || selectedType === 'challenge';
+
   useEffect(() => {
     if (mode === 'challenge') {
       setSelectedType('challenge');
-    } else if (roomId && postType === 'conversation') {
-      setSelectedType('conversation');
+    } else if (mode === 'classic') {
+      setSelectedType('classic');
+    } else if (roomId && postType) {
+      setSelectedType(postType);
     }
   }, [mode, roomId, postType]);
 
@@ -43,24 +44,24 @@ export default function CreateForumPostScreen({ route, navigation }: any) {
 
   const getTypeLabel = (type: PostType): string => {
     switch (type) {
-      case 'conversation': return '🎯 Conversation Log';
+      case 'classic': return '💬 Classic Debate';
+      case 'challenge': return '🎯 Challenge';
       case 'general': return '💬 General Discussion';
-      case 'challenge': return '🏆 Challenge';
       default: return 'General';
     }
   };
 
   const getTypeDescription = (type: PostType): string => {
     switch (type) {
-      case 'conversation': return 'Share a conversation log with the community';
+      case 'classic': return 'Share a classic debate log with the community';
+      case 'challenge': return 'Share a challenge log with the community';
       case 'general': return 'Start a general discussion topic';
-      case 'challenge': return 'Challenge mode conversation (coming soon)';
       default: return '';
     }
   };
 
   const loadLog = async () => {
-    const log = await getConversationLog(roomId);
+    const log = await getConversation(roomId);
     if (log) {
       const logText = log.messages.map((m: any) => {
         const time = new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -90,51 +91,61 @@ export default function CreateForumPostScreen({ route, navigation }: any) {
   };
 
   const handleSubmit = async () => {
-  if (!title.trim()) {
-    Alert.alert('Error', 'Please enter a title');
-    return;
-  }
-
-  setLoading(true);
-  try {
-    const payload: any = {
-      title: title.trim(),
-      content: content.trim(),
-      type: selectedType,
-    };
-
-    // ✅ Only include conversationLog for conversation posts
-    if (selectedType === 'conversation' && roomId) {
-      const log = await getConversationLog(roomId);
-      if (!log) {
-        Alert.alert('Error', 'Conversation log not found locally');
-        setLoading(false);
-        return;
-      }
-      payload.roomId = roomId;
-      payload.conversationLog = {
-        topic: log.topic,
-        participants: log.participants,
-        duration: log.duration
-      };
-    } else {
-      // ✅ For general posts, generate roomId and DON'T send conversationLog
-      payload.roomId = `general_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
-      // ✅ Do NOT include conversationLog for general posts
+    if (!title.trim()) {
+      Alert.alert('Error', 'Please enter a title');
+      return;
     }
 
-    console.log('📤 Sending payload:', JSON.stringify(payload, null, 2));
+    setLoading(true);
+    try {
+      const typeMap: Record<PostType, number> = {
+        general: 0,
+        classic: 1,
+        challenge: 2
+      };
 
-    await apiRequest('/api/forum/posts', 'POST', payload);
-    Alert.alert('✅ Success', 'Your post has been published!');
-    navigation.navigate('Forum');
-  } catch (error: any) {
-    console.error('❌ Error:', error);
-    Alert.alert('❌ Error', error.message || 'Failed to create post');
-  } finally {
-    setLoading(false);
-  }
-};
+      const payload: any = {
+        title: title.trim(),
+        content: content.trim(),
+        type: typeMap[selectedType],
+      };
+
+      if (roomId && (selectedType === 'classic' || selectedType === 'challenge')) {
+        const log = await getConversation(roomId);
+        if (!log) {
+          Alert.alert('Error', 'Conversation log not found');
+          setLoading(false);
+          return;
+        }
+        
+        payload.roomId = roomId;
+        payload.log = [
+          log.topicId || 0,  // ✅ Use topicId directly (not topic?.id)
+          log.duration || 0,
+          log.participants || [],
+          (log.messages || []).map((m: any) => [
+            m.userId,
+            m.username,
+            m.text,
+            new Date(m.timestamp).getTime()
+          ])
+        ];
+      } else {
+        payload.roomId = `general_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+      }
+
+      const response = await apiRequest('/api/forum/posts', 'POST', payload);
+      const postId = response._id || response.post?._id || response.id;
+      
+      Alert.alert('✅ Success', 'Your post has been published!');
+      navigation.navigate('ForumPost', { postId });
+    } catch (error: any) {
+      console.error('❌ Publish error:', error);
+      Alert.alert('❌ Error', error.message || 'Failed to create post');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (checking || loading) {
     return (
@@ -155,49 +166,49 @@ export default function CreateForumPostScreen({ route, navigation }: any) {
     <ScrollView style={{ flex: 1, backgroundColor: Colors.background }}>
       <View style={CreatePostStyles.container}>
         <Text style={CreatePostStyles.title}>
-          {isConversationPost ? 'Share Conversation Log' : 'New Post'}
+          {isConversationPost ? 'Share Log' : 'New Post'}
         </Text>
 
-        {/* Post Type Selector */}
-        <View style={CreatePostStyles.typeSelector}>
-          {['general', 'challenge', 'conversation'].map((type) => {
-            const isDisabled = type === 'conversation' && !roomId;
-            return (
-              <TouchableOpacity
-                key={type}
-                style={[
-                  CreatePostStyles.typeBtn,
-                  selectedType === type && CreatePostStyles.typeBtnActive,
-                  isDisabled && CreatePostStyles.typeBtnDisabled
-                ]}
-                onPress={() => {
-                  if (isDisabled) {
-                    Alert.alert('Not Available', 'Conversation logs can only be shared from history.');
-                    return;
-                  }
-                  setSelectedType(type as PostType);
-                }}
-              >
-                <Text style={[
-                  CreatePostStyles.typeBtnText,
-                  selectedType === type && CreatePostStyles.typeBtnTextActive,
-                  isDisabled && CreatePostStyles.typeBtnTextDisabled
-                ]}>
-                  {getTypeLabel(type as PostType)}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+        {!mode && (
+          <View style={CreatePostStyles.typeSelector}>
+            {['general', 'classic', 'challenge'].map((type) => {
+              const isDisabled = (type === 'classic' || type === 'challenge') && !roomId;
+              return (
+                <TouchableOpacity
+                  key={type}
+                  style={[
+                    CreatePostStyles.typeBtn,
+                    selectedType === type && CreatePostStyles.typeBtnActive,
+                    isDisabled && CreatePostStyles.typeBtnDisabled
+                  ]}
+                  onPress={() => {
+                    if (isDisabled) {
+                      Alert.alert('Not Available', 'Logs can only be shared from history.');
+                      return;
+                    }
+                    setSelectedType(type as PostType);
+                  }}
+                >
+                  <Text style={[
+                    CreatePostStyles.typeBtnText,
+                    selectedType === type && CreatePostStyles.typeBtnTextActive,
+                    isDisabled && CreatePostStyles.typeBtnTextDisabled
+                  ]}>
+                    {getTypeLabel(type as PostType)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
 
         <Text style={CreatePostStyles.subtitle}>
           {getTypeDescription(selectedType)}
         </Text>
 
-        {/* Conversation Info (only for conversation posts) */}
         {isConversationPost && roomId && topic && (
           <View style={CreatePostStyles.infoBox}>
-            <Text style={CreatePostStyles.infoLabel}>📜 Conversation Topic</Text>
+            <Text style={CreatePostStyles.infoLabel}>📜 {selectedType === 'challenge' ? 'Challenge' : 'Classic'} Topic</Text>
             <Text style={[CreatePostStyles.infoTitle, { color: getCategoryColor(topic?.category) }]}>
               {topic?.title || 'Unknown Topic'}
             </Text>
@@ -205,7 +216,7 @@ export default function CreateForumPostScreen({ route, navigation }: any) {
               Participants: {participants?.map((p: any) => p.username).join(', ')}
             </Text>
             <Text style={CreatePostStyles.infoMeta}>
-              Log will be attached automatically
+              Mode: {mode === 'challenge' ? '🎯 Challenge' : '💬 Classic'}
             </Text>
           </View>
         )}

@@ -1,8 +1,9 @@
-// mobile/services/api.ts
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import io, { Socket } from 'socket.io-client';
+import { BACKEND_URL as ENV_BACKEND_URL } from '@env';
 
-const BACKEND_URL = 'http://192.168.1.159:3000';
+// ✅ Use env variable, fallback for development
+const BACKEND_URL = ENV_BACKEND_URL || 'http://localhost:3000';
 
 // ============ Socket.io ============
 let socket: Socket | null = null;
@@ -74,10 +75,6 @@ export const connectSocket = async (): Promise<Socket | null> => {
   socket.on('auth_error', (error) => {
     console.log('❌ Socket auth error:', error);
   });
-
-  socket.on('connect_error', (error) => {
-    console.log('❌ Socket connect error:', error);
-  });
   
   return socket;
 };
@@ -92,11 +89,14 @@ export const disconnectSocket = () => {
 
 // ============ Auth Token ============
 export const setAuthToken = (token: string) => {
+  console.log('💾 Saving token:', token);  // ✅ Add this
   return AsyncStorage.setItem('authToken', token);
 };
 
-export const getAuthToken = (): Promise<string | null> => {
-  return AsyncStorage.getItem('authToken');
+export const getAuthToken = async (): Promise<string | null> => {
+  const token = await AsyncStorage.getItem('authToken');
+  console.log('🔑 Retrieved token:', token ? 'Exists' : 'Missing');
+  return token;
 };
 
 export const removeAuthToken = () => {
@@ -130,9 +130,15 @@ export const register = async (username: string, password: string) => {
 };
 
 export const login = async (username: string, password: string) => {
-  return apiRequest('/api/auth/login', 'POST', { username, password });
+  console.log('📤 Login request to:', `${BACKEND_URL}/api/auth/login`);
+  console.log('📤 Username:', username);
+  console.log('📤 Password length:', password?.length);
+  
+  const response = await apiRequest('/api/auth/login', 'POST', { username, password });
+  console.log('📥 Login response:', response);
+  
+  return response;
 };
-
 export const getMe = async () => {
   const userId = await AsyncStorage.getItem('userId');
   if (!userId) throw new Error('Not logged in');
@@ -140,43 +146,24 @@ export const getMe = async () => {
 };
 
 // ============ Topics ============
-export const getTopics = () => apiRequest('/api/topics', 'GET');
-export const getTopicById = (topicId: string) => apiRequest(`/api/topics/${topicId}`, 'GET');
-
-// ============ Selected Topic ============
-export const setSelectedTopic = (topic: any) =>
-  AsyncStorage.setItem('selectedTopic', JSON.stringify(topic));
-
-export const getSelectedTopic = async (): Promise<any | null> => {
-  const topic = await AsyncStorage.getItem('selectedTopic');
-  return topic ? JSON.parse(topic) : null;
+export const fetchTopicById = (topicId: string) => {
+  console.log('📤 fetchTopicById called with:', topicId);
+  return apiRequest(`/api/config/topics/${topicId}`, 'GET');
 };
 
-export const clearSelectedTopic = () => AsyncStorage.removeItem('selectedTopic');
+// ============ Config ============
+export const fetchConfig = () => apiRequest('/api/config', 'GET');
 
-// ============ 🧠 Analysis ============
-export const requestConversationAnalysis = async (
+// ============ Analysis ============
+export const requestAnalysis = async (
   roomId: string,
   messages: any[],
-  topic: string,
-  opponentUsername: string,
-  duration: number,
-  mode: string = 'classic',
-  challengeData?: any
 ) => {
   try {
-    console.log('🧠 Requesting analysis for room:', roomId);
-    const response = await apiRequest(`/api/analyze/${roomId}`, 'POST', {
-      messages: messages,
-      topic: topic,
-      opponentUsername: opponentUsername,
-      duration: duration,
-      mode: mode,
-      topicCategory: 'General',
-      challengeData: challengeData || null,
-      _startTime: Date.now()
+    const response = await apiRequest(`/api/analyze`, 'POST', {
+      roomId,
+      messages,
     });
-    console.log('✅ Analysis request completed');
     return response;
   } catch (error) {
     console.error('❌ Failed to request analysis:', error);
@@ -186,7 +173,7 @@ export const requestConversationAnalysis = async (
 
 export const getUserStatistics = async () => {
   try {
-    const response = await apiRequest('/api/stats', 'GET');
+    const response = await apiRequest('/api/users/stats', 'GET');
     return response.stats || null;
   } catch (error) {
     console.error('❌ Failed to get user stats:', error);

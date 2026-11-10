@@ -1,136 +1,194 @@
 // backend/src/socket/classic.ts
-import { SocketContext, RoomData } from './types';
+
+import { SocketContext, RoomData, ClassicData } from './types';
+
+const classicRooms = new Map<string, ClassicData>();
 
 export function handleClassic(ctx: SocketContext) {
   const { socket, io, rooms } = ctx;
 
-  // Room storage
-  if (!rooms) {
-    console.error('❌ rooms map not found in context');
-    return;
-  }
+  socket.on('checkActiveSession', () => {
+    const userId = socket.data.userId;
+    for (const [roomId, classic] of classicRooms) {
+      const participant = classic.participants.find(p => p.userId === userId);
+      if (participant) {
+        const opponent = classic.participants.find(p => p.userId !== userId);
+        socket.emit('classicFound', {
+          roomId,
+          userId: participant.userId,
+          username: participant.username,
+          opponentId: opponent?.userId,
+          opponent: opponent?.username,
+          topicId: classic.topicId,
+          duration: classic.duration
+        });
+        return;
+      }
+    }
+  });
 
-  socket.on('joinClassic', ({ roomId, userId, username, topicId, duration }: {
+  // ============ JOIN CLASSIC ============
+  socket.on('joinClassic', ({ roomId, userId, username, opponentId, opponent, topicId, duration }: {
     roomId: string;
     userId: string;
     username: string;
-    topicId: string;
+    opponentId: string;
+    opponent: string;
+    topicId: number;
     duration: number;
   }) => {
-    if (!roomId) {
-      console.log('❌ joinClassic called with empty roomId');
+    console.log('🔍 Backend joinClassic received:', { roomId, userId, username, opponentId, opponent, topicId, duration });
+    if (!roomId || !userId || !username) {
+      socket.emit('error', { message: 'Invalid join data' });
       return;
     }
 
-    let room = rooms.get(roomId);
+    const room = rooms.get(roomId);
     if (!room) {
-      room = {
-        users: new Set(),
-        participants: [],
-        messages: [],
-        topic: { id: topicId, title: 'Conversation', duration: duration || 300, category: 'general' },
-        timer: null,
-        timeLeft: duration || 300,
-        mode: 'classic',
-        phase: 'declare',
-        userProgress: new Map(),
-        timers: { pick: null, declare: null, decide: null },
-        timeLefts: { pick: 0, declare: 0, decide: 0 }
-      };
-      rooms.set(roomId, room);
-      console.log(`📦 Room created: ${roomId}`);
-    }
-
-    if (room.users.has(socket.id)) {
-      console.log(`⚠️ Socket ${socket.id} already in room ${roomId}`);
+      socket.emit('error', { message: 'Room not found' });
       return;
     }
 
+    let classic = classicRooms.get(roomId);
+    const isNewRoom = !classic;
+
+    if (isNewRoom) {
+      classic = {
+        roomId,
+        participants: room.participants,
+        topicId: topicId ?? room.topicId!,
+        duration: duration ?? room.duration!,
+        elapsedTime: 0,
+        messages: [],
+        analysisResult: null,
+        timer: null,
+        startedAt: Date.now(),
+        reconnectTimer: null,
+        endedAt: null,
+      };
+      classicRooms.set(roomId, classic);
+    }
+
+    socket.data.roomId = roomId;
     socket.join(roomId);
     socket.join(`user_${userId}`);
     room.users.add(socket.id);
 
-    if (room.reconnectTimer) {
-      clearTimeout(room.reconnectTimer);
-      room.reconnectTimer = undefined;
+    if (classic!.reconnectTimer) {
+      clearTimeout(classic!.reconnectTimer);
+      classic!.reconnectTimer = null;
     }
 
-    const existing = room.participants.find(p => p.userId === userId);
-    if (!existing) {
-      room.participants.push({ userId, username });
-    }
+    // ✅ Screen
+    socket.emit('classicStateSync', {
+      roomId,
+      participants: classic!.participants,
+      opponent: opponent,
+      opponentId: opponentId,
+      messages: classic!.messages.map((msg: any) => ({
+        userId: msg.userId,
+        username: msg.username,
+        text: msg.text,
+        timestamp: msg.timestamp instanceof Date ? msg.timestamp.getTime() : msg.timestamp
+      })),
+      timeLeft: classic!.duration - classic!.elapsedTime,
+      startedAt: classic!.startedAt,
+      topicId: classic!.topicId,
+      duration: classic!.duration,
+    });
 
-    console.log(`🏠 User ${username} joined room ${roomId} (${room.users.size}/2)`);
+    console.log(`🏠 ${username} joined classic room ${roomId} (${room.users.size}/2)`);
 
-    if (room.users.size === 2) {
+    if (room.users.size === 2 && !classic!.timer) {
       console.log(`🎯 Both users connected, starting timer`);
-      startTimer(roomId, io, rooms);
+      startTimer(roomId, io, classicRooms);
     }
   });
 
+  // ============ SEND MESSAGE ============
   socket.on('sendMessage', ({ roomId, message }: { roomId: string; message: any }) => {
-    const room = rooms.get(roomId);
-    if (!room) return;
+    const classic = classicRooms.get(roomId);
+    if (!classic) return;
 
-    room.messages.push({
+    const msg = {
       userId: message.userId,
       username: message.username,
       text: message.text,
-      timestamp: new Date()
-    });
-    socket.to(roomId).emit('newMessage', { ...message, timestamp: new Date() });
+      timestamp: message.timestamp
+    };
+    classic.messages.push(msg);
+    socket.to(roomId).emit('newMessage', msg);
   });
 
+  // ============ TYPING ============
   socket.on('typing', ({ roomId, isTyping }: { roomId: string; isTyping: boolean }) => {
     socket.to(roomId).emit('userTyping', { userId: socket.id, isTyping });
   });
 
-  socket.on('endConversation', ({ roomId }: { roomId: string }) => {
-    endClassic(roomId, io, rooms);
+  // ============ END CLASSIC ============
+  socket.on('endClassic', ({ roomId }: { roomId: string }) => {
+    endClassic(roomId, io, rooms, classicRooms);
   });
 
+  // ============ DISCONNECT ============
   socket.on('disconnect', () => {
-    handleDisconnect(socket.id, io, rooms);
+    handleDisconnect(socket.id, io, rooms, classicRooms);
   });
 }
 
-function startTimer(roomId: string, io: any, rooms: Map<string, RoomData>) {
-  const room = rooms.get(roomId);
-  if (!room || room.users.size !== 2 || room.timer) return;
+// ============ START TIMER ============
+function startTimer(roomId: string, io: any, classicRooms: Map<string, ClassicData>) {
+  const classic = classicRooms.get(roomId);
+  if (!classic || classic.timer) return;
 
-  let timeLeft = room.timeLeft || room.topic.duration;
-  io.to(roomId).emit('timerUpdate', { timeLeft });
-
-  room.timer = setInterval(() => {
-    timeLeft--;
-    room.timeLeft = timeLeft;
+  classic.timer = setInterval(() => {
+    classic.elapsedTime++;
+    const timeLeft = classic.duration - classic.elapsedTime;
     io.to(roomId).emit('timerUpdate', { timeLeft });
 
     if (timeLeft <= 0) {
-      clearInterval(room.timer!);
-      room.timer = null;
+      clearInterval(classic.timer!);
+      classic.timer = null;
       io.to(roomId).emit('timerEnd', { roomId });
-      endClassic(roomId, io, rooms);
+      endClassic(roomId, io, null, classicRooms);
     }
   }, 1000);
 }
 
-function endClassic(roomId: string, io: any, rooms: Map<string, RoomData>) {
-  const room = rooms.get(roomId);
-  if(room?.mode === 'classic'){
-  if (!room) return;
+// ============ END CLASSIC ============
+function endClassic(roomId: string, io: any, rooms: Map<string, RoomData> | null, classicRooms: Map<string, ClassicData>) {
+  const classic = classicRooms.get(roomId);
+  if (!classic) return;
 
-  if (room.timer) {
-    clearInterval(room.timer);
-    room.timer = null;
+  io.to(roomId).emit('classicEnded', {
+    roomId,
+    reason: 'completed',
+    data: {
+      roomId: classic.roomId,
+      participants: classic.participants,
+      topicId: classic.topicId,
+      duration: classic.duration,
+      analysisResult: classic.analysisResult,
+      startedAt: classic.startedAt,
+      endedAt: Date.now(),
+      elapsedTime: classic.elapsedTime,
+      messages: classic.messages.map((msg: any) => ({
+        userId: msg.userId,
+        username: msg.username,
+        text: msg.text,
+        timestamp: msg.timestamp instanceof Date ? msg.timestamp.getTime() : msg.timestamp
+      })),
+    }
+  });
+
+  if (classic.timer) {
+    clearInterval(classic.timer);
+    classic.timer = null;
   }
-
-  if (room.reconnectTimer) {
-    clearTimeout(room.reconnectTimer);
-    room.reconnectTimer = undefined;
+  if (classic.reconnectTimer) {
+    clearTimeout(classic.reconnectTimer);
+    classic.reconnectTimer = null;
   }
-
-  io.to(roomId).emit('conversationEnded', { roomId, reason: 'completed' });
 
   const socketRoom = io.sockets.adapter.rooms.get(roomId);
   if (socketRoom) {
@@ -139,39 +197,49 @@ function endClassic(roomId: string, io: any, rooms: Map<string, RoomData>) {
     }
   }
 
-  rooms.delete(roomId);
-  console.log(`🏁 Room cleaned up: ${roomId}`);
-  }
+  if (rooms) rooms.delete(roomId);
+  classicRooms.delete(roomId);
+  console.log(`🏁 Classic room cleaned up: ${roomId}`);
 }
 
-function handleDisconnect(socketId: string, io: any, rooms: Map<string, RoomData>) {
+// ============ DISCONNECT HANDLER ============
+function handleDisconnect(socketId: string, io: any, rooms: Map<string, RoomData>, classicRooms: Map<string, ClassicData>) {
   for (const [roomId, room] of rooms) {
     if (room.users.has(socketId)) {
       room.users.delete(socketId);
       console.log(`🔴 User disconnected from ${roomId}, ${room.users.size} remaining`);
 
-      if (room.users.size === 0) {
+      const classic = classicRooms.get(roomId);
+      if (!classic) {
         rooms.delete(roomId);
         return;
       }
 
-      if (room.users.size < 2 && !room.reconnectTimer) {
-        const remainingUserId = Array.from(room.users)[0];
-        io.to(`user_${remainingUserId}`).emit('opponentDisconnected', {
-          message: 'Opponent disconnected. Waiting 15 minutes for reconnect.'
-        });
+      // ✅ Only start timer if not already running
+      if (!classic.reconnectTimer) {
+        const remainingUserId = room.users.size > 0 ? Array.from(room.users)[0] : null;
+        
+        if (remainingUserId) {
+          io.to(`user_${remainingUserId}`).emit('opponentDisconnected', {
+            message: 'Opponent disconnected. Waiting 15 minutes for reconnect.'
+          });
+        }
 
-        room.reconnectTimer = setTimeout(() => {
+        classic.reconnectTimer = setTimeout(() => {
           const currentRoom = rooms.get(roomId);
+          // ✅ End if still less than 2 users after 15 minutes
           if (currentRoom && currentRoom.users.size < 2) {
             const remaining = Array.from(currentRoom.users)[0];
-            io.to(`user_${remaining}`).emit('opponentReconnectTimeout', {
-              message: 'Opponent did not reconnect. Session ended.'
-            });
-            endClassic(roomId, io, rooms);
+            if (remaining) {
+              io.to(`user_${remaining}`).emit('opponentReconnectTimeout', {
+                message: 'Opponent did not reconnect. Session ended.'
+              });
+            }
+            endClassic(roomId, io, rooms, classicRooms);
           }
         }, 15 * 60 * 1000);
       }
+      
       break;
     }
   }

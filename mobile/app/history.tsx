@@ -1,35 +1,102 @@
-// history.tsx
+// mobile/app/history.tsx
+
 import React, { useEffect, useState } from 'react';
 import { View, FlatList, TouchableOpacity, ActivityIndicator, Alert, RefreshControl } from 'react-native';
 import { Text } from '../app/components/Text';
-import { getAllConversationLogs } from '../services/localStorage';
+import { getAllConversations } from '../services/localStorage';
 import { Colors, HistoryStyles } from './styles';
 import Sidebar, { SideBarButton } from './components/Sidebar';
 import { getCategoryColor } from './utils/categoryColors';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { formatDate, formatDuration } from './utils/format';
+import { getTopicById } from '../services/localStorage';
 
 interface ConversationHistory {
   roomId: string;
   mode?: 'classic' | 'challenge';
-  topic: {
-    id: string;
-    title: string;
-    category?: string;
-  };
+  topicId: number;
   participants: {
     userId: string;
     username: string;
   }[];
   duration: number;
+  elapsedTime?: number;
+  messages: any[];
   startedAt: string;
   endedAt: string;
-  exportRequested?: {
-    requestedBy: string;
-    requestedAt: string | null;
-    status: 'pending' | 'approved' | 'rejected' | 'expired' | 'none';
-  };
+  analysisResult?: any;
   exportStatus?: 'approved' | 'rejected';
+  challengeData?: any;
 }
+
+// ✅ Convert to a proper component
+const HistoryItem = ({ item, navigation }: { item: ConversationHistory; navigation: any }) => {
+  const [topic, setTopic] = useState<{ id: number; title: string; category: string } | null>(null);
+
+  useEffect(() => {
+    if (item.topicId) {
+      getTopicById(item.topicId).then(t => {
+        if (t) setTopic(t);
+      });
+    }
+  }, [item.topicId]);
+
+  const mode = item.mode || 'classic';
+  const categoryColor = getCategoryColor(topic?.category);
+
+  return (
+    <TouchableOpacity
+      style={HistoryStyles.card}
+      onPress={() => {
+        console.log('🔄 Navigating to HistoryDetail with roomId:', item.roomId);
+        navigation.navigate('HistoryDetail', { roomId: item.roomId });
+      }}
+      activeOpacity={0.7}
+    >
+      <View style={HistoryStyles.cardHeader}>
+        <View style={[HistoryStyles.categoryTag, { backgroundColor: categoryColor + '33' }]}>
+          {mode !== 'challenge' && (
+            <Text style={[HistoryStyles.categoryText, { color: categoryColor }]}>
+              {topic?.category}
+            </Text>
+          )}
+        </View>
+        <View style={HistoryStyles.cardTags}>
+          {item.exportStatus === 'approved' && (
+            <Text style={{ fontSize: 11, color: Colors.primary }}>Approved for Export</Text>
+          )}
+          <Text style={[
+            HistoryStyles.modeTag,
+            mode === 'challenge' ? HistoryStyles.modeTagChallenge : HistoryStyles.modeTagClassic
+          ]}>
+            {mode === 'challenge' ? '🎯 Challenge' : '💬 Classic'}
+          </Text>
+        </View>
+      </View>
+
+      <Text style={HistoryStyles.topicTitle} numberOfLines={1}>
+        {topic?.title}
+      </Text>
+
+      <View style={HistoryStyles.cardMeta}>
+        <Text style={HistoryStyles.participants}>
+          {item.participants.map(p => p.username).join(', ')}
+        </Text>
+        <Text style={HistoryStyles.cardDate}>
+          {formatDate(item.startedAt)}
+        </Text>
+      </View>
+
+      <View style={HistoryStyles.cardMetaBottom}>
+        {mode !== 'challenge' && (
+          <Text style={HistoryStyles.duration}>
+            ⏱️ {formatDuration(item.duration)}
+          </Text>
+        )}
+      </View>
+    </TouchableOpacity>
+  );
+};
 
 export default function HistoryScreen({ navigation }: any) {
   const [history, setHistory] = useState<ConversationHistory[]>([]);
@@ -68,8 +135,7 @@ export default function HistoryScreen({ navigation }: any) {
 
   const fetchHistory = async () => {
     try {
-      const logs = await getAllConversationLogs();
-      // Sort by startedAt descending (latest first)
+      const logs = await getAllConversations();
       const sortedLogs = logs.sort((a, b) => {
         const dateA = new Date(a.startedAt).getTime();
         const dateB = new Date(b.startedAt).getTime();
@@ -87,77 +153,6 @@ export default function HistoryScreen({ navigation }: any) {
   const onRefresh = () => {
     setRefreshing(true);
     fetchHistory();
-  };
-
-  const formatDateTime = (dateString: string) => {
-    if (!dateString) return '';
-    try {
-      const date = new Date(dateString);
-      if (isNaN(date.getTime())) return '';
-      return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    } catch {
-      return '';
-    }
-  };
-
-  const formatDuration = (seconds: number) => {
-    if (!seconds || seconds < 0) return '0m';
-    const mins = Math.floor(seconds / 60);
-    return `${mins}m`;
-  };
-
-  const renderItem = ({ item }: { item: ConversationHistory }) => {
-    const categoryColor = getCategoryColor(item.topic?.category);
-    const mode = item.mode || 'classic';
-
-    return (
-      <TouchableOpacity
-        style={HistoryStyles.card}
-        onPress={() => {
-          console.log('🔄 Navigating to HistoryDetail with roomId:', item.roomId);
-          navigation.navigate('HistoryDetail', { roomId: item.roomId });
-        }}
-        activeOpacity={0.7}
-      >
-        <View style={HistoryStyles.cardHeader}>
-          <View style={[HistoryStyles.categoryTag, { backgroundColor: categoryColor + '33' }]}>
-            <Text style={[HistoryStyles.categoryText, { color: categoryColor }]}>
-              {item.topic?.category || 'General'}
-            </Text>
-          </View>
-          <View style={HistoryStyles.cardTags}>
-            {item.exportStatus === 'approved' && (
-              <Text style={{ fontSize: 11, color: Colors.primary }}>📤 Exported</Text>
-            )}
-            <Text style={[
-              HistoryStyles.modeTag,
-              mode === 'challenge' ? HistoryStyles.modeTagChallenge : HistoryStyles.modeTagClassic
-            ]}>
-              {mode === 'challenge' ? '🎯 Challenge' : '💬 Classic'}
-            </Text>
-          </View>
-        </View>
-
-        <Text style={HistoryStyles.topicTitle} numberOfLines={1}>
-          {item.topic.title}
-        </Text>
-
-        <View style={HistoryStyles.cardMeta}>
-          <Text style={HistoryStyles.participants}>
-            {item.participants.map(p => p.username).join(', ')}
-          </Text>
-          <Text style={HistoryStyles.cardDate}>
-            {formatDateTime(item.startedAt)}
-          </Text>
-        </View>
-
-        <View style={HistoryStyles.cardMetaBottom}>
-          <Text style={HistoryStyles.duration}>
-            ⏱️ {formatDuration(item.duration)}
-          </Text>
-        </View>
-      </TouchableOpacity>
-    );
   };
 
   if (loading) {
@@ -189,8 +184,8 @@ export default function HistoryScreen({ navigation }: any) {
       ) : (
         <FlatList
           data={history}
-          renderItem={renderItem}
-          keyExtractor={(item) => item.roomId}
+          renderItem={({ item }) => <HistoryItem item={item} navigation={navigation} />}
+          keyExtractor={(item, index) => `${item.roomId}-${index}`}
           contentContainerStyle={HistoryStyles.listContent}
           showsVerticalScrollIndicator={false}
           refreshControl={

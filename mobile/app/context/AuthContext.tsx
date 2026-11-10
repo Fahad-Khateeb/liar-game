@@ -36,6 +36,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const checkAuth = async () => {
     try {
       const token = await getAuthToken();
+      console.log('🔑 Token in Ribbon:', token ? 'Exists' : 'Missing');
       const userId = await AsyncStorage.getItem('userId');
       const username = await AsyncStorage.getItem('username');
       

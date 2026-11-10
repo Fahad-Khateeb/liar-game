@@ -1,8 +1,33 @@
 // backend/src/utils/systemMessages.ts
+
+import { ChallengeData } from '../socket/types';
 const generateId = () => {
   return `${Date.now()}-${Math.random().toString(36).substring(2, 10)}-${Math.random().toString(36).substring(2, 6)}`;
 };
 
+// ✅ Helper to create system message and push to room.messages
+
+export const createAndStoreSystemMessage = (
+  roomId: string,
+  text: string,
+  io: any,
+  challengeRooms: Map<string, ChallengeData>
+) => {
+  const challenge = challengeRooms.get(roomId);
+  if (!challenge) return;
+
+  const message = {
+    userId: 'system',
+    username: 'System',
+    text,
+    timestamp: new Date(),
+  };
+
+  challenge.messages.push(message);
+  io.to(roomId).emit('systemMessage', message);
+};
+
+// Keep the existing helpers for building messages
 export const SystemMessages = {
   declare: (username: string, pick: string) => ({
     id: `declare-${generateId()}`,

@@ -121,18 +121,6 @@ export const HomeStyles = StyleSheet.create({
     transform: [{ scale: 1.05 }],
   },
 
-  durationOptText: {
-    color: Colors.text,
-    fontSize: 16,
-    fontWeight: '500',
-  },
-
-  durationOptTextActive: {
-    color: Colors.primary,
-    fontWeight: 'bold',
-    fontSize: 17,
-  },
-
   // ============================================================
   // MODE SELECTOR (Classic / Challenge)
   // ============================================================

@@ -1,3 +1,4 @@
+// backend/src/routes/authRoutes.ts
 import { Router } from 'express';
 import { register, login, getMe } from '../controllers/authController';
 import { authenticate } from '../middleware/auth';

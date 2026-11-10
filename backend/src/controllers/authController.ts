@@ -2,9 +2,8 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import User from '../models/User';
+import { User }  from '../models/User';
 import { config } from '../config';
-
 
 export const register = async (req: Request, res: Response) => {
   try {
@@ -22,7 +21,6 @@ export const register = async (req: Request, res: Response) => {
     });
     await user.save();
     
-    // ✅ Return user without token
     res.status(201).json({
       user: {
         id: user._id,
@@ -52,7 +50,7 @@ export const login = async (req: Request, res: Response) => {
     const token = jwt.sign(
       { userId: user._id },
       config.jwtSecret,
-      { expiresIn: '7d' }
+      { expiresIn: config.jwtExpiresIn }
     );
     
     res.json({

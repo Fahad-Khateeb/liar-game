@@ -1,104 +1,180 @@
 // mobile/app/components/OngoingConversationRibbon.tsx
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { useNavigation, CommonActions } from '@react-navigation/native';
-import { useConversation } from '../context/ConversationContext';
-import { Colors } from '../styles/colors';
+
+import { useState, useEffect } from 'react';
+import { View, Text, TouchableOpacity } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { getSocket } from '../../services/api';
+import { ORStyles } from '../styles/OnGoingConversationRibbon';
+
+interface ClassicState {
+  mode: 'classic' | null;
+  roomId: string | null;
+  userId: string | null;
+  username: string | null;
+  opponentId: string | null;
+  opponent: string | null;
+  topicId: number | null;
+  duration: number | null;
+}
+
+interface ChallengeState {
+  mode: 'challenge' | null;
+  roomId: string | null;
+  userId: string | null;
+  username: string | null;
+  opponentId: string | null;
+  opponent: string | null;
+}
 
 export default function OngoingConversationRibbon() {
   const navigation = useNavigation<any>();
-  const { 
-    isInConversation, 
-    conversationRoomId, 
-    conversationTopic, 
-    opponent,
-    conversationMode 
-  } = useConversation();
+  const [classicState, setClassicState] = useState<ClassicState>({
+    mode: null,
+    roomId: null,
+    userId: null,
+    username: null,
+    opponentId: null,
+    opponent: null,
+    topicId: null,
+    duration: null
+  });
+  const [challengeState, setChallengeState] = useState<ChallengeState>({
+    mode: null,
+    roomId: null,
+    userId: null,
+    username: null,
+    opponentId: null,
+    opponent: null
+  });
+  const [socketReady, setSocketReady] = useState(false);
 
-  if (!isInConversation || !conversationRoomId) return null;
+  useEffect(() => {
+    let attempts = 0;
+    const maxAttempts = 10;
+    const checkSocket = () => {
+      const socket = getSocket();
+      if (socket?.connected) {
+        console.log('🔔 Ribbon: socket found, connected');
+        setSocketReady(true);
+        return;
+      }
+      attempts++;
+      if (attempts < maxAttempts) {
+        setTimeout(checkSocket, 200);
+      } else {
+        console.log('🔔 Ribbon: socket not ready after max attempts');
+      }
+    };
+    checkSocket();
+  }, []);
 
-  const screenName = conversationMode === 'challenge' ? 'Challenge' : 'Classic';
+  useEffect(() => {
+    if (!socketReady) return;
+    const socket = getSocket();
+    if (!socket) return;
+
+    const checkSession = () => {
+      console.log('🔔 Ribbon: checking active session');
+      socket.emit('checkActiveSession');
+    };
+
+    const onClassicFound = (data: any) => {
+      if (data.roomId) {
+        setClassicState({
+          mode: 'classic',
+          roomId: data.roomId,
+          userId: data.userId,
+          username: data.username,
+          opponentId: data.opponentId,
+          opponent: data.opponent,
+          topicId: data.topicId,
+          duration: data.duration
+        });
+      }
+    };
+
+    const onChallengeFound = (data: any) => {
+      console.log('🔔 Ribbon: challengeFound received', data);
+      if (data.roomId) {
+        setChallengeState({
+          mode: 'challenge',
+          roomId: data.roomId,
+          userId: data.userId,
+          username: data.username,
+          opponentId: data.opponentId,
+          opponent: data.opponent
+        });
+      }
+    };
+
+    const onClassicEnded = () => {
+      console.log('🔔 Ribbon: classicEnded received, clearing classic state');
+      setClassicState({
+        mode: null,
+        roomId: null,
+        userId: null,
+        username: null,
+        opponentId: null,
+        opponent: null,
+        topicId: null,
+        duration: null
+      });
+    };
+
+    const onChallengeEnded = () => {
+      console.log('🔔 Ribbon: challengeEnded received, clearing challenge state');
+      setChallengeState({
+        mode: null,
+        roomId: null,
+        userId: null,
+        username: null,
+        opponentId: null,
+        opponent: null
+      });
+    };
+
+    socket.on('classicFound', onClassicFound);
+    socket.on('challengeFound', onChallengeFound);
+    socket.on('classicEnded', onClassicEnded);
+    socket.on('challengeEnded', onChallengeEnded);
+    socket.on('reconnect', checkSession);
+
+    checkSession();
+
+    return () => {
+      socket.off('classicFound', onClassicFound);
+      socket.off('challengeFound', onChallengeFound);
+      socket.off('classicEnded', onClassicEnded);
+      socket.off('challengeEnded', onChallengeEnded);
+      socket.off('reconnect', checkSession);
+    };
+  }, [socketReady]);
+
+  const activeMode = classicState.mode || challengeState.mode;
+  const activeRoomId = classicState.roomId || challengeState.roomId;
+
+  if (!activeMode || !activeRoomId) return null;
 
   const handlePress = () => {
-    console.log('🔍 Ribbon pressed, navigating to:', {
-      screenName,
-      roomId: conversationRoomId,
-      topic: conversationTopic,
-      opponent: opponent,
-      mode: conversationMode
-    });
-    
-    navigation.dispatch(
-      CommonActions.reset({
-        index: 0,
-        routes: [{ 
-          name: screenName, 
-          params: {
-            roomId: conversationRoomId,
-            topic: conversationTopic || { title: 'Active' },
-            opponent: opponent || 'Opponent',
-            mode: conversationMode || 'classic'
-          }
-        }],
-      })
-    );
+    if (classicState.mode === 'classic') {
+      const { mode, ...rest } = classicState;
+      navigation.navigate('Classic', rest);
+    } else if (challengeState.mode === 'challenge') {
+      const { mode, ...rest } = challengeState;
+      navigation.navigate('Challenge', rest);
+    }
   };
 
+  const isClassic = classicState.mode === 'classic';
+
   return (
-    <TouchableOpacity
-      style={styles.floatingButton}
-      onPress={handlePress}
-      activeOpacity={0.8}
-    >
-      <View style={styles.buttonContent}>
-        <Text style={styles.icon}>{conversationMode === 'challenge' ? '🎯' : '💬'}</Text>
-        <View style={styles.textContainer}>
-          <Text style={styles.title}>
-            {conversationMode === 'challenge' ? 'Challenge' : 'Conversation'}
-          </Text>
-          <Text style={styles.subtitle}>{opponent || 'Opponent'}</Text>
+    <TouchableOpacity style={ORStyles.floatingButton} onPress={handlePress} activeOpacity={0.8}>
+      <View style={ORStyles.buttonContent}>
+        <Text style={ORStyles.icon}>{isClassic ? '💬' : '🎯'}</Text>
+        <View style={ORStyles.textContainer}>
+          <Text style={ORStyles.title}>{isClassic ? 'Classic' : 'Challenge'}</Text>
         </View>
       </View>
     </TouchableOpacity>
   );
 }
-
-const styles = StyleSheet.create({
-  floatingButton: {
-    position: 'absolute',
-    bottom: 100,
-    left: 16,
-    backgroundColor: Colors.surface,
-    borderRadius: 16,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: Colors.primary,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-    zIndex: 999,
-  },
-  buttonContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  icon: {
-    fontSize: 20,
-  },
-  textContainer: {
-    flexDirection: 'column',
-  },
-  title: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.text,
-  },
-  subtitle: {
-    fontSize: 10,
-    color: Colors.textSecondary,
-  },
-});

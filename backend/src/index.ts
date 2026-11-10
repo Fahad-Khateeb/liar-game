@@ -7,11 +7,10 @@ import http from 'http';
 import { Server } from 'socket.io';
 import authRoutes from './routes/authRoutes';
 import userRoutes from './routes/userRoutes';
-import topicRoutes from './routes/topicRoutes';
+import configRoutes from './routes/configRoutes';
 import forumRoutes from './routes/forumRoutes';
 import analysisRoutes from './routes/analysisRoutes';
 import { setupSocketIO } from './socket/index';
-import exportRoutes from './routes/exportRoutes';
 
 const app = express();
 const server = http.createServer(app);
@@ -33,31 +32,14 @@ mongoose.connect(config.mongoUri)
 
 // Routes
 app.use('/api/auth', authRoutes);
-app.use('/api/topics', topicRoutes);
+app.use('/api/config', configRoutes);
 app.use('/api/forum', forumRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api', analysisRoutes);
-app.use('/api/export', exportRoutes);
 
 // Health check
 app.get('/health', (req, res) => {
   res.json({ status: 'OK', message: 'Backend is running' });
-});
-
-// Notification Test
-app.get('/api/test-notification/:userId', (req, res) => {
-  const { userId } = req.params;
-  console.log(`🧪 Testing notification for user ${userId}`);
-  
-  io.to(`user_${userId}`).emit('exportRequested', {
-    roomId: 'test_room',
-    requestedBy: 'Test User',
-    requestedAt: new Date(),
-    expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000),
-    isInConversation: false
-  });
-  
-  res.json({ message: 'Test notification sent to user room' });
 });
 
 // Setup Socket.IO
