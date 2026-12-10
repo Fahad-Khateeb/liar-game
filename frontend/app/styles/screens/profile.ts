@@ -1,0 +1,33 @@
+import { StyleSheet } from 'react-native';
+import { Colors } from '../colors';
+
+export const ProfileStyles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: Colors.background },
+  loading: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.background },
+  loadingText: { marginTop: 12, color: Colors.textSecondary },
+  scroll: { width: '100%' },
+  scrollContent: { paddingBottom: 20, alignItems: 'center' },
+  head: { alignItems: 'center', paddingTop: 18 },
+  avatar: { width: 84, height: 84, borderRadius: 42, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.primary },
+  avatarText: { fontSize: 34, fontWeight: '700', color: Colors.text },
+  name: { marginTop: 10, fontSize: 21, fontWeight: '700', color: Colors.text },
+  since: { marginTop: 4, fontSize: 12, color: Colors.textSecondary },
+  stats: { flexDirection: 'row', width: '100%', justifyContent: 'center', marginTop: 14 },
+  statItem: { alignItems: 'center', minWidth: 96 },
+  statNum: { fontSize: 20, fontWeight: '700', color: Colors.text },
+  statLabel: { marginTop: 2, fontSize: 12, color: Colors.textSecondary },
+  modeRow: { flexDirection: 'row', justifyContent: 'center', marginVertical: 12 },
+  tag: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, backgroundColor: Colors.surface },
+  tagActive: { backgroundColor: Colors.primary },
+  tagSpacer: { marginLeft: 8 },
+  tagText: { fontSize: 13, fontWeight: '600', color: Colors.textSecondary },
+  tagTextActive: { color: Colors.text },
+  analytics: { width: '100%' },
+  analyticsEmpty: { alignItems: 'center', paddingVertical: 20 },
+  analyticsContent: { width: '100%', paddingHorizontal: 16, alignItems: 'flex-start' },
+  analyticsTitle: { marginTop: 12, marginBottom: 6, fontSize: 15, fontWeight: '700', color: Colors.text },
+  empty: { fontSize: 13, textAlign: 'center', color: Colors.textSecondary },
+  pieRow: { flexDirection: 'row', justifyContent: 'space-around', width: '100%', marginTop: 8 },
+  logoutBtn: { marginTop: 18, marginBottom: 24, paddingHorizontal: 22, paddingVertical: 10, borderRadius: 18, backgroundColor: Colors.primary },
+  logoutText: { fontSize: 14, fontWeight: '700', color: Colors.text },
+});

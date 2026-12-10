@@ -2,18 +2,15 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/auth';
 import {
-  getStats,
-  updateStats,
+  getUserProfile,
   getExportRequests,
   handleExportRequest,
-  resetExport,
 } from '../controllers/userController';
 
 const router = Router();
 
-router.get('/stats', authenticate, getStats);
-router.put('/stats', authenticate, updateStats);
+router.get('/profile', authenticate, getUserProfile);
+router.get('/:id', authenticate, getUserProfile);
 router.get('/export/requests', authenticate, getExportRequests);
 router.post('/export/request', authenticate, handleExportRequest);
-router.post('/export/reset', authenticate, resetExport);
 export default router;

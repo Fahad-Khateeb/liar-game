@@ -2,7 +2,7 @@
 import { Server, Socket } from 'socket.io';
 import { config } from '../config';
 import jwt from 'jsonwebtoken';
-import { RoomData } from './types';
+import { RoomData } from '../types';
 import { handleMatchmaking } from './matchmaking';
 import { handleClassic } from './classic';
 import { handleChallenge } from './challenge';

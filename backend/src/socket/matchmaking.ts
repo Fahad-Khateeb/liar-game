@@ -1,6 +1,6 @@
 // backend/src/socket/matchmaking.ts
-import { SocketContext } from './types';
-import { RoomData } from './types';
+import { SocketContext } from '../types';
+import { RoomData } from '../types';
 
 export function handleMatchmaking(ctx: SocketContext) {
   const { socket, io, matchmakingQueue, rooms } = ctx;
@@ -23,8 +23,8 @@ export function handleMatchmaking(ctx: SocketContext) {
       }
     }
 
-    const isChallenge = data.duration === null;
-    console.log(`📋 ${data.username} queued: ${isChallenge ? 'challenge' : 'classic'}`);
+    const isChallenge = !data.duration;
+    console.log(`📋 ${data.username} queued: ${isChallenge ? 0 : 1}`);
 
     // Step 1: Try exact duration match
     let match = matchmakingQueue.find(q =>
@@ -113,7 +113,7 @@ export function handleMatchmaking(ctx: SocketContext) {
         socket.emit('classicFound', classicPayload);
       }
 
-      console.log(`🎯 ${isChallenge ? 'challenge' : 'classic'} match found! Room: ${roomId}, Duration: ${matchedDuration}s`);
+      console.log(`🎯 ${isChallenge ? 'Challenge' : 'Classic'} match found! Room: ${roomId}`);
 
     } else {
       matchmakingQueue.push({
