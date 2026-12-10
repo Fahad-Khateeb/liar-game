@@ -55,7 +55,140 @@ Liar Game is a mobile platform where users engage in anonymous 1-on-1 conversati
 
 ## 📁 Project Structure
 
-text |liar-game |├── README.md |├── backend |│ ├── package.json |│ ├── src |│ │ ├── config |│ │ ├── ontrollers |│ │ ├── middleware |│ │ ├── models |│ │ ├── routes |│ │ ├── services |│ │ ├── socket |│  └── index.ts |│ └── tsconfig.json |├── analysis |│ ├── app.py |│ ├── config.py |│ ├── requirements.xt |│ ├── models |│ │ ├── critical.py |│ │ ├── linguistic.py |│ │ └── social.py |│ ├── routes |│ └── ervices |│ └── pipeline.py |└── frontend | ├── App.tsx | ├── app.json | ├── package.json | ├── app |  ├── components | │ ├── context | │ ├── screens | │ ├── services | │ ├── styles | │ └── utils | └── sconfig.json |
+```bash
+liar-game
+├── analysis
+│   ├── .env
+│   ├── app.py
+│   ├── config.py
+│   ├── models
+│   │   ├── __init__.py
+│   │   ├── critical.py
+│   │   ├── linguistic.py
+│   │   └── social.py
+│   ├── requirements.txt
+│   ├── routes
+│   │   ├── __init__.py
+│   │   ├── analyze.py
+│   │   └── health.py
+│   ├── services
+│   │   ├── __init__.py
+│   │   └── pipeline.py
+│   └── test_analysis.py
+├── backend
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── src
+│   │   ├── config
+│   │   │   └── index.ts
+│   │   ├── controllers
+│   │   │   ├── analysisController.ts
+│   │   │   ├── authController.ts
+│   │   │   ├── configController.ts
+│   │   │   ├── forumController.ts
+│   │   │   └── userController.ts
+│   │   ├── index.ts
+│   │   ├── middleware
+│   │   │   └── auth.ts
+│   │   ├── models
+│   │   │   ├── Config.ts
+│   │   │   ├── Forum.ts
+│   │   │   └── User.ts
+│   │   ├── routes
+│   │   │   ├── analysisRoutes.ts
+│   │   │   ├── authRoutes.ts
+│   │   │   ├── configRoutes.ts
+│   │   │   ├── forumRoutes.ts
+│   │   │   └── userRoutes.ts
+│   │   ├── services
+│   │   │   ├── challenge.ts
+│   │   │   ├── classic.ts
+│   │   │   └── systemMessages.ts
+│   │   ├── socket
+│   │   │   ├── challenge.ts
+│   │   │   ├── classic.ts
+│   │   │   ├── index.ts
+│   │   │   └── matchmaking.ts
+│   │   └── types.ts
+│   └── tsconfig.json
+└── frontend
+    ├── .env.example
+    ├── App.tsx
+    ├── app
+    ├── app.json
+    │   ├── components
+    │   │   ├── Analysis
+    │   │   │   ├── AnalysisView.tsx
+    │   │   │   ├── CriticalSection.tsx
+    │   │   │   ├── LinguisticSection.tsx
+    │   │   │   ├── SocialSection.tsx
+    │   │   │   └── index.ts
+    │   │   ├── Charts.tsx
+    │   │   ├── ChatView.tsx
+    │   │   ├── ClickableUsername.tsx
+    │   │   ├── NotificationManager.tsx
+    │   │   ├── OGCRibbon.tsx
+    │   │   ├── SideBar.tsx
+    │   │   ├── Text.tsx
+    │   │   └── index.ts
+    │   ├── context
+    │   │   └── AuthContext.tsx
+    │   ├── screens
+    │   │   ├── Auth.tsx
+    │   │   ├── Challenge.tsx
+    │   │   ├── Classic.tsx
+    │   │   ├── CreateForumPost.tsx
+    │   │   ├── Forum.tsx
+    │   │   ├── ForumPost.tsx
+    │   │   ├── History.tsx
+    │   │   ├── HistoryDetail.tsx
+    │   │   ├── Home.tsx
+    │   │   ├── Matchmaking.tsx
+    │   │   ├── Profile.tsx
+    │   │   └── index.ts
+    │   ├── services
+    │   │   ├── analysis.ts
+    │   │   ├── api.ts
+    │   │   ├── forum.ts
+    │   │   ├── index.ts
+    │   │   └── localStorage.ts
+    │   ├── styles
+    │   │   ├── colors.ts
+    │   │   ├── components
+    │   │   │   ├── OGCRibbon.ts
+    │   │   │   ├── charts.ts
+    │   │   │   └── sideBar.ts
+    │   │   ├── index.ts
+    │   │   └── screens
+    │   │       ├── auth.ts
+    │   │       ├── conversation.ts
+    │   │       ├── createPost.ts
+    │   │       ├── forum.ts
+    │   │       ├── forumPost.ts
+    │   │       ├── history.ts
+    │   │       ├── historyDetail.ts
+    │   │       ├── home.ts
+    │   │       ├── matchmaking.ts
+    │   │       └── profile.ts
+    │   ├── types.ts
+    │   └── utils
+    │       ├── format.ts
+    │       ├── forum.ts
+    │       ├── index.ts
+    │       └── stats.ts
+    ├── assets
+    │   ├── adaptive-icon.png
+    │   ├── favicon.png
+    │   ├── icon.png
+    │   └── splash-icon.png
+    ├── babel.config.js
+    ├── eas.json
+    ├── env.d.ts
+    ├── index.ts
+    ├── package-lock.json
+    ├── package.json
+    └── tsconfig.json
+ ```
 
 ---
 
@@ -70,17 +203,16 @@ text |liar-game |├── README.md |├── backend |│ ├── package.j
 ### 1. Environment Variables
 You must create .env files in the backend and analysis directories.
 
-Backend (backend/.env):
-Copy backend/.env.example to backend/.env and fill in your details:
-env |PORT=3000 |HOST=192.168.1.160 # Replace with your machine's local IP |ONGODB_URI=your_mongodb_connection_string |JWT_SECRET=your_jwt_secret |ANALYSIS_SERVICE_URL=http://27.0.0.1:5001 |
+```bash
+# Backend
+PORT=3000
+HOST=192.168.1.160 # change to your local ip address fore testing
+MONGODB_URI=your_mongodb_connection_string
+JWT_SECRET=your_jwt_secret
 
-Analysis Service (analysis/.env):
-Copy analysis/.env.example to analysis/.env:
-env |PORT=5001 |HOST=0.0.0.0 |DEBUG=True |
-
-Frontend (frontend/.env):
-Copy frontend/.env.example to frontend/.env:
-env |BACKEND_URL=http://192.168.1.160:3000 # Must match the HOST IP of the backend |
+# Analysis
+ANALYSIS_SERVICE_URL=http://127.0.0.1:5001
+```
 
 ### 2. Database Setup
 Before running the app, ensure your MongoDB database is populated with the required configuration.
