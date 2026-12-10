@@ -206,7 +206,7 @@ You must create .env files in the backend and analysis directories.
 ```bash
 # Backend
 PORT=3000
-HOST=192.168.1.160 # change to your local ip address fore testing
+HOST=192.168.1.160 # change to your local ip address for testing
 MONGODB_URI=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret
 
